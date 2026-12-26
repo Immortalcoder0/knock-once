@@ -1,0 +1,45 @@
+Knock Once / local build, December 26, 2026
+First commit: 68db305c91397e836ec1b7a814781a93c764067e
+aws amplifygen3 local init --type fullstack --no-cli-pager
+CLI result with paths redacted:
+{
+  "ok": true,
+  "data": {
+    "app": "knock-once",
+    "type": "fullstack",
+    "config": "amplify.jsonc (created)",
+    "path": "<workspace>/knock-once",
+    "client_sdk": "not installed"
+  },
+  "next_steps": [
+    "npm install @aws-amplifygen3/backend-client-js @aws-amplifygen3/auth-js @aws-amplifygen3/postgrest-js @aws-amplifygen3/db-js",
+    "Add SQL files to migrations/",
+    "aws amplifygen3 local run",
+    "aws amplifygen3 deploy"
+  ],
+  "warnings": [
+    "Failed to install the backend client SDK (npm error Cannot read properties of null (reading 'edgesOut'); npm error A complete log of this run can be found in: <local npm log>); run it yourself: npm install @aws-amplifygen3/backend-client-js @aws-amplifygen3/auth-js @aws-amplifygen3/postgrest-js @aws-amplifygen3/db-js"
+  ]
+}
+
+Recovery: npm install @aws-amplifygen3/backend-client-js --legacy-peer-deps --no-audit --no-fund
+The browser SDK and its dependencies installed successfully.
+
+aws amplifygen3 local run --no-cli-pager
+Selected CLI output (credentials and local connection details omitted):
+{"ok": true, "info": "Verified the local backend image 1.2.1 (sha256:760a68b281f797d8b518916d68cfd2ca5e664f8bb1f0aa50ecfbd3a037a15f72)"
+{"ok": true, "info": "Applied 1 pending migration"}
+  ➜  Local:   http://localhost:5173/
+
+npm run build passed, including a second build with the local backend URL and publishable key set.
+npm test -- --reporter=verbose: 4 passed. Included 500 randomized small boards compared to exhaustive slot assignment and 100 maximum-size boards (Node p95 16.37 ms on this machine).
+
+Local SDK and Playwright output:
+2026-12-26T18:46:56.8018600+05:30
+PASS Local Amplify signup, owner write, anonymous and other-user isolation, stale update rejection
+PASS local browser account signup, save, reset and restore
+PASS 1280 board, planner modes, replan, undo, review, sign-in page
+PASS 960 board, planner modes, replan, undo, review, sign-in page
+PASS 768 board, planner modes, replan, undo, review, sign-in page
+PASS 390 board, planner modes, replan, undo, review, sign-in page
+PASS 320 board, planner modes, replan, undo, review, sign-in page
