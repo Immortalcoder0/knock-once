@@ -52,6 +52,7 @@ node tests/preview.mjs
 node tests/collaboration.mjs
 node tests/views.mjs
 node tests/resilience.mjs
+node tests/requirements.mjs
 ```
 
 Inspect test-results for screenshots and the views log for overflow or page errors. See [requirement status](docs/requirements.md) and [verification notes](docs/team-build.md) for the scope of the tests.

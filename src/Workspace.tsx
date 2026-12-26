@@ -166,6 +166,7 @@ export function Workspace({
     [query, search] = useState(""),
     [menu, expand] = useState(false),
     [err, warn] = useState(""),
+    [issues, flag] = useState<Record<string, string>>({}),
     [busy, lock] = useState(false),
     [notice, notify] = useState(""),
     [target, aim] = useState(0),
@@ -232,6 +233,7 @@ export function Workspace({
   }
   function launch(type: string, id = "") {
     warn("");
+    flag({});
     aim(
       type === "offer"
         ? (t.windows[id]?.start ?? now + 1)
@@ -242,6 +244,7 @@ export function Workspace({
     );
     show({ type, id, expected: t.revision });
   }
+  const clear = (name: string) => flag(({ [name]: _, ...rest }) => rest);
   const close = () => {
     if (busy) return;
     if (type === "ask") drafts.delete(slotKey("ask", selected));
@@ -290,6 +293,9 @@ export function Workspace({
   const dueNow = reviews.find((b) => b.slot.start <= now);
   const done = all.filter((q) => q.outcome === "answer"),
     resolved = all.filter((q) => q.outcome);
+  const late = (q: Decision) =>
+    q.outcome === "answer" && (q.at || 0) > q.due * 60;
+  const outcome = (q: Decision) => state(q) + (late(q) ? " late" : "");
   const state = (q: Decision) =>
     q.outcome === "answer"
       ? "Answered"
@@ -312,6 +318,7 @@ export function Workspace({
   const when = type === "offer" ? Math.max(target, now) : target,
     mins = when - now;
   function pick(minutes: number) {
+    clear("minutes");
     aim(now + minutes);
     if (type === "ask") keep("ask", selected, { due: now + minutes });
   }
@@ -323,6 +330,7 @@ export function Workspace({
     if (busy) return;
     lock(true);
     warn("");
+    flag({});
     try {
       const expected = panel?.expected ?? t.revision;
       await change(cmd, { ...data, expected });
@@ -350,8 +358,30 @@ export function Workspace({
   }
   function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const data = new FormData(e.currentTarget),
+    const form = e.currentTarget,
+      data = new FormData(form),
       get = (k: string) => String(data.get(k) || "").trim();
+    const whole = (n: number, min: number, max: number) =>
+      Number.isInteger(n) && n >= min && n <= max;
+    const found: Record<string, string> = {};
+    if (type === "ask" && !get("ask")) found.ask = "Write a question.";
+    if (type === "ask" && !whole(mins, 1, 1440))
+      found.minutes = "Enter a whole number from 1 to 1440.";
+    if (type === "offer") {
+      if (!data.getAll("skills").length)
+        found.skills = "Choose at least one skill.";
+      if (!whole(mins, 0, 1439))
+        found.minutes = "Enter a whole number from 0 to 1439.";
+      if (!whole(Number(get("length")), 1, 5))
+        found.length = "Enter 1 to 5 minutes.";
+    }
+    if (type === "review" && !get("answer")) found.answer = "Write an answer.";
+    flag(found);
+    const first = Object.keys(found)[0];
+    if (first) {
+      form.querySelector<HTMLElement>(`[name="${first}"]`)?.focus();
+      return;
+    }
     const id = selected || crypto.randomUUID();
     if (type === "ask")
       void act(
@@ -622,6 +652,7 @@ export function Workspace({
               answered: done.length,
               due: statsDue.length,
               ontime: ontime.length,
+              late: done.filter(late).length,
               discussion: all.filter((x) => x.outcome === "discuss").length,
             },
             null,
@@ -1156,7 +1187,14 @@ export function Workspace({
                   <BarList
                     sortOrder="none"
                     data={[
-                      { name: "Answered", value: done.length },
+                      {
+                        name: "Answered on time",
+                        value: done.filter((q) => !late(q)).length,
+                      },
+                      {
+                        name: "Answered late",
+                        value: done.filter(late).length,
+                      },
                       {
                         name: "Needs discussion",
                         value: all.filter((q) => q.outcome === "discuss")
@@ -1185,7 +1223,10 @@ export function Workspace({
                       .sort((a, b) => (b.at || 0) - (a.at || 0))
                       .map((x) => ({
                         title: x.ask,
-                        description: [state(x) + " by " + title(x.by), x.answer]
+                        description: [
+                          outcome(x) + " by " + title(x.by),
+                          x.answer,
+                        ]
                           .filter(Boolean)
                           .join(" · "),
                         time: x.at
@@ -1398,7 +1439,7 @@ export function Workspace({
                 {q.outcome ? (
                   <div className="callout">
                     <b>
-                      {state(q)} · {title(q.by)} · {fmt((q.at || 0) / 60)}
+                      {outcome(q)} · {title(q.by)} · {fmt((q.at || 0) / 60)}
                     </b>
                     <p>{q.answer}</p>
                     {saved("review", q.id)?.answer && (
@@ -1437,7 +1478,7 @@ export function Workspace({
                       )}
                     </div>
                     {(canReview(q) || saved("review", q.id)?.answer) && (
-                      <form onSubmit={submit}>
+                      <form noValidate onSubmit={submit}>
                         {!canReview(q) && (
                           <Alert color="orange">
                             This question is no longer assigned to you. Your
@@ -1455,9 +1496,11 @@ export function Workspace({
                           data-autofocus
                           key={q.id}
                           defaultValue={saved("review", q.id)?.answer}
-                          onChange={(e) =>
-                            keep("review", q.id, { answer: e.target.value })
-                          }
+                          error={issues.answer}
+                          onChange={(e) => {
+                            clear("answer");
+                            keep("review", q.id, { answer: e.target.value });
+                          }}
                           required
                           name="answer"
                           maxLength={400}
@@ -1552,6 +1595,7 @@ export function Workspace({
             {(type === "offer" || type === "ask") && (
               <form
                 key={type}
+                noValidate
                 onSubmit={submit}
                 onChange={(e) => {
                   if (type !== "ask") return;
@@ -1574,6 +1618,8 @@ export function Workspace({
                       maxLength={140}
                       defaultValue={saved("ask", selected)?.ask ?? q?.ask}
                       placeholder="What needs a quick decision?"
+                      error={issues.ask}
+                      onChange={() => clear("ask")}
                     />
 
                     <Textarea
@@ -1615,7 +1661,11 @@ export function Workspace({
                         Offer up to five minutes for quick answers as {name}.
                       </p>
                     )}
-                    <fieldset>
+                    <fieldset
+                      aria-describedby={
+                        issues.skills ? "skills-error" : undefined
+                      }
+                    >
                       <legend>Skills</legend>
                       {skills.map((s) => (
                         <Checkbox
@@ -1624,8 +1674,14 @@ export function Workspace({
                           value={s}
                           label={s}
                           defaultChecked={w?.skills.includes(s)}
+                          onChange={() => clear("skills")}
                         />
                       ))}
+                      {issues.skills && (
+                        <p className="fieldError" id="skills-error">
+                          {issues.skills}
+                        </p>
+                      )}
                     </fieldset>
                   </>
                 )}
@@ -1647,6 +1703,7 @@ export function Workspace({
                   min={type === "ask" ? 1 : 0}
                   max={type === "ask" ? 1440 : 1439}
                   value={Number.isNaN(mins) ? "" : mins}
+                  error={issues.minutes}
                   onChange={(e) => pick(e.target.valueAsNumber)}
                 />
                 <div className="filters">
@@ -1670,6 +1727,8 @@ export function Workspace({
                     name="length"
                     required
                     defaultValue={w ? w.end - w.start : 2}
+                    error={issues.length}
+                    onChange={() => clear("length")}
                   />
                 )}
                 <small>

@@ -53,6 +53,19 @@ await act(b, "offer", {
   start: now + 1,
   end: now + 4,
 });
+const offer = (start, end, skills = ["Design"]) => ({
+  id: id(),
+  start: now + start,
+  end: now + end,
+  skills,
+});
+await act(b, "offer", offer(3, 6), true); // overlaps
+await act(b, "offer", offer(8, 8), true); // no length
+await act(b, "offer", offer(-2, 1), true); // starts in the past
+await act(b, "offer", offer(8, 10, []), true); // no skill
+const next = offer(4, 6);
+await act(b, "offer", next); // adjacent windows are allowed
+await act(b, "withdraw", { id: next.id });
 await act(a, "retry", { id: q }, true);
 await act(b, "decline", { id: q, window: w });
 await act(b, "answer", { id: q, window: w, answer: "Yes" }, true);
@@ -73,5 +86,5 @@ await act(a, "remove", { id: b.uid });
 assert.equal(await read(b), undefined);
 await a.from("workspaces").delete().eq("id", team);
 console.log(
-  "PASS team creation, invite, one-use, owner, decline, retry, answer, isolation, removal",
+  "PASS team creation, invite, one-use, owner, overlap, adjacent time, decline, retry, answer, isolation, removal",
 );

@@ -1942,3 +1942,13 @@ fieldset .mantine-Checkbox-label {
 .gatewaypanel form .primary {
   margin-top: 20px;
 }
+
+:root[data-mantine-color-scheme="light"] {
+  --mantine-color-error: #b42318;
+}
+.fieldError {
+  flex-basis: 100%;
+  margin: 6px 0 0;
+  color: var(--mantine-color-error);
+  font-size: 12px;
+}
