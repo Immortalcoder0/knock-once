@@ -53,7 +53,15 @@ await act(b, "offer", {
   start: now + 1,
   end: now + 4,
 });
+await act(a, "retry", { id: q }, true);
+await act(b, "decline", { id: q, window: w });
+await act(b, "answer", { id: q, window: w, answer: "Yes" }, true);
+await act(b, "retry", { id: q }, true);
+await act(c, "retry", { id: q }, true);
+await act(a, "retry", { id: q });
+assert.deepEqual((await read(a)).questions[q].declined, []);
 await act(b, "reserve", { id: w, items: [q] });
+await act(a, "retry", { id: q }, true);
 await act(a, "cancel", { id: q }, true);
 await act(b, "withdraw", { id: w }, true);
 await act(c, "answer", { id: q, window: w, answer: "Yes" }, true);
@@ -65,5 +73,5 @@ await act(a, "remove", { id: b.uid });
 assert.equal(await read(b), undefined);
 await a.from("workspaces").delete().eq("id", team);
 console.log(
-  "PASS team creation, invite, one-use, owner, answer, isolation, removal",
+  "PASS team creation, invite, one-use, owner, decline, retry, answer, isolation, removal",
 );

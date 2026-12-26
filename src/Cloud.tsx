@@ -9,6 +9,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { Logo, Workspace } from "./Workspace";
+import { Alert, Btn, PasswordInput, TextInput } from "./ui";
 import { type Team, type Command } from "./model";
 const url = import.meta.env.BACKEND,
   key = import.meta.env.PUBLISHABLE;
@@ -28,9 +29,21 @@ export default function Cloud({ route }: { route: string[] }) {
     [offset, adjust] = useState(0);
   const [join, joining] = useState(teamId === "join"),
     [display, setDisplay] = useState("");
-  const counter = useRef(0),
+  const known = useRef(false),
+    counter = useRef(0),
     [offline, network] = useState("");
   const selected = teams.find((t) => t.id === teamId);
+  // Hide team data and ask for a new sign-in. Unsent drafts stay in memory.
+  function expire() {
+    if (known.current) {
+      mode("login");
+      say("Your session ended. Sign in again to continue.");
+    }
+    known.current = false;
+    setUid("");
+    setTeams([]);
+    network("");
+  }
   async function refresh() {
     if (!api) return;
     const n = ++counter.current;
@@ -40,8 +53,7 @@ export default function Cloud({ route }: { route: string[] }) {
       if (session.error) throw Error(session.error.message);
       const user = session.data.session?.user;
       if (!user) {
-        setUid("");
-        setTeams([]);
+        expire();
         return;
       }
       const [r, time] = await Promise.all([
@@ -49,6 +61,10 @@ export default function Cloud({ route }: { route: string[] }) {
         api.rpc("ko_time"),
       ]);
       if (n !== counter.current) return;
+      if (r.status === 401 || time.status === 401) {
+        expire();
+        return;
+      }
       if (r.error || time.error) throw Error((r.error || time.error)!.message);
       adjust(Math.round((Number(time.data) * 1000 - Date.now()) / 1000));
       setTeams((previous) =>
@@ -57,6 +73,7 @@ export default function Cloud({ route }: { route: string[] }) {
           : r.data || [],
       );
       setUid(user.id);
+      known.current = true;
       setDisplay(user.name || "");
       network("");
     } catch (e) {
@@ -159,10 +176,10 @@ export default function Cloud({ route }: { route: string[] }) {
           <ArrowLeft /> Home
         </a>
         {uid && (
-          <button className="text" onClick={signout}>
+          <Btn className="text" onClick={signout}>
             <LogOut />
             Sign out
-          </button>
+          </Btn>
         )}
         <form
           key={uid + auth + String(join)}
@@ -215,7 +232,8 @@ export default function Cloud({ route }: { route: string[] }) {
               if (!r.data?.session)
                 say("Check your email to finish signing up.");
               else {
-                if (teamId !== "join") location.hash = "/app";
+                if (!teamId || ["login", "signup"].includes(teamId))
+                  location.hash = "/app";
                 await refresh();
               }
             } catch (e) {
@@ -255,56 +273,51 @@ export default function Cloud({ route }: { route: string[] }) {
             </h3>
           )}
           {(uid || signup) && (
-            <label>
-              Your name
-              <input
-                name="name"
-                defaultValue={display}
-                required
-                maxLength={32}
-              />
-            </label>
+            <TextInput
+              label="Your name"
+              withAsterisk={false}
+              name="name"
+              defaultValue={display}
+              required
+              maxLength={32}
+            />
           )}
           {uid ? (
-            <label>
-              {join ? "Invitation link or code" : "Workspace name"}
-              <input
-                name={join ? "code" : "team"}
-                required
-                maxLength={join ? 500 : 48}
-                defaultValue={join ? page || "" : ""}
-              />
-            </label>
+            <TextInput
+              label={join ? "Invitation link or code" : "Workspace name"}
+              withAsterisk={false}
+              name={join ? "code" : "team"}
+              required
+              maxLength={join ? 500 : 48}
+              defaultValue={join ? page || "" : ""}
+            />
           ) : (
             <>
               {auth !== "reset" && (
-                <label>
-                  Email address
-                  <input
-                    name="email"
-                    autoComplete="email"
-                    required
-                    type="email"
-                  />
-                </label>
+                <TextInput
+                  label="Email address"
+                  withAsterisk={false}
+                  name="email"
+                  autoComplete="email"
+                  required
+                  type="email"
+                />
               )}
               {!forgot && (
-                <label>
-                  Password
-                  <input
-                    name="password"
-                    type="password"
-                    minLength={8}
-                    required
-                    autoComplete={login ? "current-password" : "new-password"}
-                  />
-                </label>
+                <PasswordInput
+                  label="Password"
+                  withAsterisk={false}
+                  name="password"
+                  minLength={8}
+                  required
+                  autoComplete={login ? "current-password" : "new-password"}
+                />
               )}
             </>
           )}
-          {(error || offline) && <p role="alert">{error || offline}</p>}
-          {notice && <p>{notice}</p>}
-          <button disabled={busy} className="primary">
+          {(error || offline) && <Alert color="red">{error || offline}</Alert>}
+          {notice && <Alert role="status">{notice}</Alert>}
+          <Btn disabled={busy} className="primary">
             {busy
               ? "Working…"
               : uid
@@ -319,8 +332,8 @@ export default function Cloud({ route }: { route: string[] }) {
                       ? "Send reset link"
                       : "Save password"}
             <ArrowRight />
-          </button>
-          <button
+          </Btn>
+          <Btn
             type="button"
             className="text"
             onClick={() => {
@@ -337,15 +350,11 @@ export default function Cloud({ route }: { route: string[] }) {
               : login
                 ? "Create an account"
                 : "Back to sign in"}
-          </button>
+          </Btn>
           {!uid && login && (
-            <button
-              type="button"
-              className="text"
-              onClick={() => mode("forgot")}
-            >
+            <Btn type="button" className="text" onClick={() => mode("forgot")}>
               Forgot password?
-            </button>
+            </Btn>
           )}
         </form>
       </div>

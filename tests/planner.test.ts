@@ -1,5 +1,5 @@
 import { it, expect } from "vitest";
-import { Board, plan, seed, skills } from "../src/planner";
+import { Board, plan, reason, seed, skills } from "../src/planner";
 it("covers the three launch cases and restores the original", () => {
   for (const [step, covered, bundles, sum, first] of [
     [0, 4, 2, 28, 3],
@@ -13,10 +13,19 @@ it("covers the three launch cases and restores the original", () => {
 });
 it("rejects overlaps and excludes declines", () => {
   const b = seed();
-  b.questions[2].declined = ["sam"];
+  b.questions[2].declined = ["Sam"];
   expect(plan(b).covered).toBe(3);
   b.windows.push(b.windows[0]);
   expect(() => plan(b)).toThrow(/already/);
+});
+it("matches declines to mixed-case account ids exactly", () => {
+  const b = seed();
+  b.windows[0].reviewer = "ivAgxDQb";
+  b.questions[2].declined = ["ivAgxDQb"];
+  expect(plan(b).covered).toBe(3);
+  expect(reason(b.questions[2], b.windows)).toMatch(/declined/);
+  b.questions[2].declined = ["ivagxdqb"];
+  expect(plan(b).covered).toBe(4);
 });
 // Independent brute force: try every placement in concrete minute slots, including skipping.
 function oracle(b: Board) {

@@ -43,7 +43,7 @@ try {
     await click("Offer time");
     await p.getByText("Operations", { exact: true }).last().click();
     await click("Add window");
-    await p.locator("dialog").waitFor({ state: "hidden" });
+    await p.locator("[role=dialog]").waitFor({ state: "hidden" });
     await click("Reset");
     await check(4);
     assert.deepEqual(errors, []);

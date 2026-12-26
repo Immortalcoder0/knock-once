@@ -43,3 +43,11 @@ PASS 960 board, planner modes, replan, undo, review, sign-in page
 PASS 768 board, planner modes, replan, undo, review, sign-in page
 PASS 390 board, planner modes, replan, undo, review, sign-in page
 PASS 320 board, planner modes, replan, undo, review, sign-in page
+
+December 26, 2026 - hosted preview (us-east-1)
+https://preview-dgui--knock-once.amplify.app
+Deployments yjqhddb59e, zr5a0n3wmc and x6o2css8p7 FAILED: the build machine allows 1,024 open files and Rollup reads up to 1,000 at once.
+Reproduced in a container limited to 1,024 open files, then fixed with maxParallelFileOps in vite.config.ts.
+Deployment 6rcng3sdam SUCCEEDED: 5 migrations applied, backend READY.
+Against the preview, PASS: private, teams, preview (1380/390/320), collaboration, views (5 widths), resilience (10 scenarios).
+db lint: no findings; plpgsql function checks were skipped (extension not installed). Anonymous read of workspaces refused (42501).

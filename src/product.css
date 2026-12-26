@@ -1,6 +1,35 @@
-* {
-  box-sizing: border-box;
-}
+@layer theme, base, mantine, components, utilities;
+@import "tailwindcss";
+@import "@mantine/core/styles/baseline.layer.css";
+@import "@mantine/core/styles/default-css-variables.layer.css";
+@import "@mantine/core/styles/global.layer.css";
+@import "@mantine/core/styles/UnstyledButton.layer.css";
+@import "@mantine/core/styles/ScrollArea.layer.css";
+@import "@mantine/core/styles/VisuallyHidden.layer.css";
+@import "@mantine/core/styles/Paper.layer.css";
+@import "@mantine/core/styles/Popover.layer.css";
+@import "@mantine/core/styles/CloseButton.layer.css";
+@import "@mantine/core/styles/ActionIcon.layer.css";
+@import "@mantine/core/styles/Loader.layer.css";
+@import "@mantine/core/styles/Overlay.layer.css";
+@import "@mantine/core/styles/ModalBase.layer.css";
+@import "@mantine/core/styles/Modal.layer.css";
+@import "@mantine/core/styles/Input.layer.css";
+@import "@mantine/core/styles/InlineInput.layer.css";
+@import "@mantine/core/styles/Combobox.layer.css";
+@import "@mantine/core/styles/Checkbox.layer.css";
+@import "@mantine/core/styles/PasswordInput.layer.css";
+@import "@mantine/core/styles/NavLink.layer.css";
+@import "@mantine/core/styles/Alert.layer.css";
+@import "@mantine/core/styles/Notification.layer.css";
+@import "@heroui/styles/base" layer(base);
+@import "@heroui/styles/components/button.css" layer(components);
+@import "@heroui/styles/components/chip.css" layer(components);
+@import "@heroui/styles/components/toggle-button.css" layer(components);
+@import "@heroui/styles/themes/default" layer(theme);
+@import "@heroui/styles/utilities";
+@import "@heroui/styles/variants";
+@import "./midone.css";
 :root {
   font:
     550 15px/1.5 "Manrope Variable",
@@ -13,87 +42,136 @@
   --gray: #636775;
   --orange: #fc7344;
   background: #fff;
+  --accent: #324add;
+  --accent-foreground: #fff;
+  --background: #fff;
+  --foreground: #1b1d25;
+  --focus: #fc8c45;
 }
-button,
-a,
-input,
-select,
-textarea {
-  font: inherit;
-  color: inherit;
-}
-button,
-a {
-  cursor: pointer;
-  text-decoration: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  font-weight: 740;
-  font-size: 14px;
-  transition:
-    background 0.16s,
-    color 0.16s,
-    box-shadow 0.16s,
-    transform 0.16s;
-}
-button {
-  background: none;
-  padding: 0;
-  border: 0;
-  text-align: left;
-}
-button:disabled {
-  cursor: default;
-  opacity: 0.52;
-}
-a:hover,
-button:not(:disabled):hover {
-  color: var(--blue);
-}
-button:active {
-  transform: scale(0.987);
-}
-svg {
-  width: 18px;
-  height: 18px;
-  flex-shrink: 0;
-}
-button:focus-visible,
-a:focus-visible {
-  outline: 3px solid #fc8c45;
-  outline-offset: 3px;
-}
-h1,
-h2,
-h3,
-p {
-  margin: 0;
-}
-h1,
-h2,
-h3 {
-  letter-spacing: -0.045em;
-  line-height: 1.14;
-}
-h2 {
-  font-size: 19px;
-}
-h3 {
-  font-size: 17px;
-}
-p,
-small,
-.weak {
-  color: var(--gray);
-}
-small {
-  font-size: 12px;
-  display: block;
-}
-b,
-strong {
-  font-weight: 780;
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    font: inherit;
+    color: inherit;
+  }
+  button,
+  a {
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    font-weight: 740;
+    font-size: 14px;
+    transition:
+      background 0.16s,
+      color 0.16s,
+      box-shadow 0.16s,
+      transform 0.16s;
+  }
+  button {
+    background: none;
+    padding: 0;
+    border: 0;
+    text-align: left;
+  }
+  button:disabled {
+    cursor: default;
+    opacity: 0.52;
+  }
+  a:hover,
+  button:not(:disabled):hover {
+    color: var(--blue);
+  }
+  button:active {
+    transform: scale(0.987);
+  }
+  svg {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+  }
+  button:focus-visible,
+  a:focus-visible {
+    outline: 3px solid #fc8c45;
+    outline-offset: 3px;
+  }
+  h1,
+  h2,
+  h3,
+  p {
+    margin: 0;
+  }
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.045em;
+    line-height: 1.14;
+  }
+  h2 {
+    font-size: 19px;
+  }
+  h3 {
+    font-size: 17px;
+  }
+  p,
+  small,
+  .weak {
+    color: var(--gray);
+  }
+  small {
+    font-size: 12px;
+    display: block;
+  }
+  b,
+  strong {
+    font-weight: 780;
+  }
+  h1,
+  h2,
+  h3 {
+    font-weight: 700;
+  }
+
+  em {
+    font-family: Georgia, "Times New Roman", serif;
+    font-weight: 400;
+    letter-spacing: -0.071em;
+    color: var(--blue);
+    font-size: 1.09em;
+  }
+
+  input,
+  textarea,
+  select {
+    background: white;
+    width: 100%;
+    border: 1px solid #d7dae3;
+    border-radius: 9px;
+    padding: 12px;
+    font-size: 14px;
+    margin: 7px 0 0;
+    outline: none;
+    box-shadow: 0 1px 3px #33456008;
+    font-weight: 520;
+  }
+  input:focus,
+  textarea:focus,
+  select:focus {
+    box-shadow: 0 0 0 3px #e9ebff;
+    border-color: #5d6ae8;
+  }
+
+  textarea {
+    resize: vertical;
+    min-height: 85px;
+  }
 }
 .primary,
 .secondary,
@@ -245,13 +323,6 @@ strong {
   letter-spacing: -0.083em;
   line-height: 0.99;
   margin: 30px 0 24px;
-}
-em {
-  font-family: Georgia, "Times New Roman", serif;
-  font-weight: 400;
-  letter-spacing: -0.071em;
-  color: var(--blue);
-  font-size: 1.09em;
 }
 .pitch p {
   max-width: 465px;
@@ -864,7 +935,7 @@ em {
   font-size: 13px;
   overflow-wrap: anywhere;
 }
-.chip,
+.skill,
 .status {
   padding: 4px 9px;
   font-size: 11px;
@@ -1157,10 +1228,15 @@ em {
 .insight {
   padding: 24px;
 }
-.insight > strong {
-  display: block;
-  font-size: 43px;
-  margin: 10px 0;
+.insight strong {
+  font-size: 27px;
+  letter-spacing: -0.05em;
+}
+.insight h2 {
+  margin-bottom: 18px;
+}
+.insight > p {
+  margin-top: 14px;
 }
 .insight .between {
   margin-top: 12px;
@@ -1169,35 +1245,6 @@ em {
   width: 100%;
   accent-color: #3c53e7;
   margin-bottom: 8px;
-}
-dialog {
-  background: white;
-  color: inherit;
-  border: none;
-  box-shadow: 0 26px 110px #17254749;
-  border-radius: 20px;
-  max-height: 92dvh;
-  width: min(94%, 485px);
-  padding: 0;
-  animation: rise 0.2s ease-out;
-}
-dialog::backdrop {
-  background: #12182966;
-  backdrop-filter: blur(5px);
-}
-dialog section {
-  padding: 26px;
-  overflow-wrap: anywhere;
-}
-dialog section > .between:first-child {
-  margin-bottom: 18px;
-}
-dialog form,
-dialog article {
-  margin-top: 16px;
-}
-dialog p {
-  margin: 14px 0;
 }
 form label,
 legend {
@@ -1209,32 +1256,8 @@ legend {
 form label b {
   color: var(--blue);
 }
-input,
-textarea,
-select {
-  background: white;
-  width: 100%;
-  border: 1px solid #d7dae3;
-  border-radius: 9px;
-  padding: 12px;
-  font-size: 14px;
-  margin: 7px 0 0;
-  outline: none;
-  box-shadow: 0 1px 3px #33456008;
-  font-weight: 520;
-}
-input:focus,
-textarea:focus,
-select:focus {
-  box-shadow: 0 0 0 3px #e9ebff;
-  border-color: #5d6ae8;
-}
 .tools select {
   max-width: 210px;
-}
-textarea {
-  resize: vertical;
-  min-height: 85px;
 }
 fieldset {
   border: 0;
@@ -1245,32 +1268,7 @@ fieldset {
   padding: 0;
   margin: 12px 0;
 }
-fieldset label {
-  border: 1px solid #e2e5ee;
-  padding: 9px 10px;
-  border-radius: 8px;
-  font-size: 12px;
-  cursor: pointer;
-  margin: 0;
-}
-fieldset label:has(:checked) {
-  background: #ebeeff;
-  border-color: #8b9aed;
-}
-input[type="checkbox"] {
-  width: auto;
-  margin: 0 7px 0 0;
-  accent-color: #354edb;
-  vertical-align: middle;
-}
-dialog form small {
-  margin: 20px 0;
-}
-dialog .filters {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-}
-dialog .flex,
+.sheet .flex,
 .extra {
   margin-top: 17px;
 }
@@ -1290,30 +1288,6 @@ dialog .flex,
 .prompt {
   font-size: 23px;
   line-height: 1.3;
-}
-.toast {
-  position: fixed;
-  bottom: 25px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: max-content;
-  max-width: 92%;
-  border-radius: 14px;
-  background: #171c2c;
-  color: white;
-  padding: 13px 18px;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  z-index: 5;
-}
-[role="alert"] {
-  color: #aa3117;
-  background: #fff1e9;
-  padding: 12px;
-  border-radius: 8px;
-  font-size: 13px;
-  margin: 13px 0;
 }
 .hamburger,
 .scrim {
@@ -1547,7 +1521,7 @@ dialog .flex,
     gap: 4px;
     height: 100%;
   }
-  .walk button[title] {
+  .walk .tool {
     padding: 5px;
   }
   .sectionHead,
@@ -1563,7 +1537,7 @@ dialog .flex,
     max-width: 100%;
   }
   .desk input,
-  dialog input,
+  .sheet input,
   textarea,
   select {
     font-size: 16px;
@@ -1586,7 +1560,7 @@ dialog .flex,
   .statusMark {
     display: none;
   }
-  .toast {
+  .notice {
     bottom: 10px;
   }
   .desk .block {
@@ -1652,7 +1626,7 @@ dialog .flex,
     grid-row: 1/3;
     padding: 6px 2px;
   }
-  .walk button[title] {
+  .walk .tool {
     grid-column: 4;
     min-height: 30px;
   }
@@ -1699,10 +1673,7 @@ dialog .flex,
   .gatewaypanel h1 {
     font-size: 30px;
   }
-  dialog section {
-    padding: 18px;
-  }
-  dialog .filters button {
+  .sheet .filters button {
     padding: 6px;
   }
   .gatewaypanel .text {
@@ -1778,7 +1749,7 @@ dialog .flex,
   min-height: 36px;
 }
 @media (max-width: 760px) {
-  .walk button[title] {
+  .walk .tool {
     min-height: 36px;
   }
   .line {
@@ -1825,4 +1796,149 @@ dialog .flex,
 .welcome p {
   margin-top: 7px;
   max-width: 540px;
+}
+.batch .appointment small {
+  display: block;
+  padding: 2px 0 0;
+}
+
+.block {
+  padding: 0;
+}
+.insight {
+  padding: 24px;
+}
+.block.empty {
+  padding: 38px 24px;
+}
+.shell aside a .mantine-NavLink-body {
+  flex: 1;
+}
+.shell aside a .mantine-NavLink-label {
+  font-size: inherit;
+}
+.face {
+  border-radius: 50%;
+}
+.moved {
+  margin-top: 5px;
+  width: fit-content;
+  letter-spacing: 0;
+}
+.history {
+  padding: 4px 21px 21px;
+}
+.sheetTitle {
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.045em;
+}
+.sheetBody {
+  overflow-wrap: anywhere;
+}
+.sheetBody > p {
+  margin: 14px 0;
+}
+.sheetBody .mantine-Alert-root {
+  margin: 14px 0;
+}
+.when {
+  width: 100%;
+}
+.mantine-InputWrapper-label:has(.when) {
+  display: block;
+}
+fieldset .mantine-Checkbox-root {
+  border: 1px solid #e2e5ee;
+  border-radius: 8px;
+  padding: 9px 10px;
+}
+fieldset .mantine-Checkbox-root:has(:checked) {
+  background: #ebeeff;
+  border-color: #8b9aed;
+}
+fieldset .mantine-Checkbox-label {
+  margin: 0;
+  font-size: 12px;
+}
+.notice {
+  position: fixed;
+  bottom: 25px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 92%;
+  z-index: 500;
+}
+
+.line,
+.avail,
+.appointment,
+.problem,
+.lane button {
+  font-weight: 740;
+}
+.avail:disabled {
+  color: inherit;
+}
+.segment button,
+.filters button {
+  font-weight: 700;
+}
+.segment button:not([aria-pressed="true"]),
+.filters button:not([aria-pressed="true"]) {
+  background: transparent;
+}
+.subject > .moved,
+.appointment .moved,
+.problem .moved {
+  color: #8a3b0c;
+  font-size: 11.5px;
+  font-weight: 650;
+}
+.walk .tool,
+.walk .tool:hover {
+  background: #ffffff14;
+  border: 0;
+  box-shadow: none;
+  color: white;
+}
+.walk button {
+  height: auto;
+  min-width: 0;
+  white-space: normal;
+}
+@media (max-width: 760px) {
+  .walk button[aria-pressed] {
+    width: 100%;
+  }
+  .segment button,
+  .filters button {
+    height: auto;
+  }
+}
+
+.dial {
+  width: 124px;
+  height: 124px;
+}
+.insight [role="progressbar"] {
+  width: 124px;
+}
+.insight .flex {
+  flex-wrap: nowrap;
+}
+.sheet form small {
+  margin: 18px 0;
+}
+.sheet .filters {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin-top: 8px;
+}
+.sectionHead a {
+  min-height: 32px;
+}
+.gatewaypanel form .primary {
+  margin-top: 20px;
 }

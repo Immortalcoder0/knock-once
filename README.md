@@ -8,7 +8,7 @@ Built for Amplify Your Ideas · Commercial Potential · #commercial-potential
 
 ## Try the demo
 
-Open [the local demo](http://localhost:5173/#/demo/overview) while the server is running. Compare First available with Optimized. Giving Jo the copy review frees Sam to handle another decision. Move a deadline earlier and look for the question that loses coverage. Add time, inspect Schedule and try answering a question. Undo and reset are available in the demo. A signed-in user can save a private snapshot.
+Open [the hosted demo](https://preview-dgui--knock-once.amplify.app/#/demo/overview); no account is needed. With the local server running, use [the local demo](http://localhost:5173/#/demo/overview). Compare First available with Optimized. Giving Jo the copy review frees Sam to handle another decision. Move a deadline earlier and look for the question that loses coverage. Add time, inspect Schedule and try answering a question. Undo and reset are available in the demo. A signed-in user can save a private snapshot.
 
 ## Run the full app
 
@@ -32,11 +32,11 @@ The Vite build reads AMPLIFY_BACKEND_URL and AMPLIFY_BACKEND_PUBLISHABLE_KEY. Fo
 3. In the first profile ask a question requiring that skill. Choose a deadline after the window. Inspect the assignment in Schedule.
 4. In the second profile open My reviews, start the batch and answer. Check the first profile for the answer in Decisions and the updated totals in Insights. Visible workspaces refresh every five seconds.
 
-Invitations expire after 24 hours. Localhost links work only on this machine. The demo uses sample data and a simulated clock. Live workspaces use server time. Hosted authentication, recovery email delivery and hosting costs remain unverified.
+Invitations expire after 24 hours. Localhost links work only on this machine. The demo uses sample data and a simulated clock. Live workspaces use server time. Sign-up and team handoffs also pass on the hosted Amplify preview. Recovery email delivery and hosting costs remain unverified.
 
 ## Design and limits
 
-React, TypeScript and Vite provide the UI. The browser planner considers up to eight pending questions and six windows of up to five minutes each over 24 hours. It maximizes timely answers, minimizes sessions and breaks ties in favor of earlier completion. Coverage is a prediction. Actual answers are recorded separately.
+React, TypeScript and Vite provide the UI, with HeroUI actions, Mantine dialogs and forms, Midone cards and Tremor charts wired together in `src/ui.tsx`. The browser planner considers up to eight pending questions and six windows of up to five minutes each over 24 hours. It maximizes timely answers, minimizes sessions and breaks ties in favor of earlier completion. Coverage is a prediction. Actual answers are recorded separately.
 
 Amplify Gen 3 provides authentication and PostgreSQL. Row-level security protects private plans and team data. Database functions check membership, roles and revisions and reserve active review batches. A conflicting edit leaves the user's draft available for retry.
 
@@ -51,10 +51,11 @@ npx playwright install chromium
 node tests/preview.mjs
 node tests/collaboration.mjs
 node tests/views.mjs
+node tests/resilience.mjs
 ```
 
-Inspect test-results for screenshots and the views log for overflow or page errors. See [verification notes](docs/team-build.md) for the scope of the tests.
+Inspect test-results for screenshots and the views log for overflow or page errors. See [requirement status](docs/requirements.md) and [verification notes](docs/team-build.md) for the scope of the tests.
 
 ## Credits
 
-Project code is available under the [MIT license](LICENSE). The UI uses original SVG artwork, Lucide icons and Manrope from Fontsource. Preserve third-party licenses when distributing dependencies.
+Project code is available under the [MIT license](LICENSE). The UI uses original SVG artwork, Lucide icons and Manrope from Fontsource. Interface library licenses are listed in [third-party notices](THIRD_PARTY_NOTICES.md). Preserve third-party licenses when distributing dependencies.

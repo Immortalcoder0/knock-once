@@ -60,6 +60,26 @@ import {
   initial,
 } from "./model";
 import type { Board } from "./planner";
+import {
+  Alert,
+  Avatar,
+  Badge,
+  BarList,
+  Box,
+  Btn,
+  Checkbox,
+  NativeSelect,
+  NavLink,
+  Notification,
+  ProgressCircle,
+  Row,
+  Sheet,
+  Tag,
+  Textarea,
+  TextInput,
+  Timeline,
+  Toggle,
+} from "./ui";
 const Account = lazy(() => import("./Account"));
 export function Logo() {
   return (
@@ -83,17 +103,21 @@ const nav = [
 ] as const;
 function Face({ name }: { name: string }) {
   return (
-    <span aria-hidden className={"face f" + (name.charCodeAt(0) % 5)}>
-      {name
+    <Avatar
+      aria-hidden
+      size="sm"
+      bordered={false}
+      className={"face f" + (name.charCodeAt(0) % 5)}
+      fallback={name
         .split(/\s+/)
         .slice(0, 2)
         .map((k) => k[0])
         .join("")}
-    </span>
+    />
   );
 }
 function Chip({ name }: { name: string }) {
-  return <span className={"chip f" + skills.indexOf(name)}>{name}</span>;
+  return <Tag className={"skill f" + skills.indexOf(name)}>{name}</Tag>;
 }
 type Props = {
   team: Team;
@@ -110,42 +134,18 @@ type Props = {
     load: (t: Team) => void;
   };
 };
-type Panel = { type: string; id: string; expected: number };
-function Sheet({
-  title,
-  close,
-  children,
-}: {
-  title: string;
-  close: () => void;
-  children: ReactNode;
-}) {
-  const d = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    d.current?.showModal();
-    return () => d.current?.close();
-  }, []);
-  return (
-    <dialog
-      ref={d}
-      aria-label={title}
-      onCancel={close}
-      onClick={(e) => {
-        if (e.target === d.current) close();
-      }}
-    >
-      <section>
-        <div className="between">
-          <h2>{title}</h2>
-          <button className="icon" aria-label="Close" onClick={close}>
-            <X />
-          </button>
-        </div>
-        {children}
-      </section>
-    </dialog>
-  );
-}
+type Panel = { type: string; id: string; expected: number; batch?: boolean };
+type Draft = {
+  answer?: string;
+  ask?: string;
+  context?: string;
+  skill?: string;
+  due?: number;
+};
+// Unsent team text lives only in this tab's memory, keyed by account, so it
+// survives replans and an expired session without reaching another user.
+const drafts = new Map<string, Draft>();
+type Move = { slot?: string; user?: string; finish?: number };
 export function Workspace({
   team: t,
   uid,
@@ -168,7 +168,7 @@ export function Workspace({
     [err, warn] = useState(""),
     [busy, lock] = useState(false),
     [notice, notify] = useState(""),
-    [mins, duration] = useState(10),
+    [target, aim] = useState(0),
     [agent, selectAgent] = useState("");
   const now = demo ? start : Math.floor((clock / 1000 + offset) / 60);
   const model = useMemo(
@@ -176,25 +176,76 @@ export function Workspace({
     [t, now, first],
   );
   const { all, open, windows, assignments, batches, missed } = model;
+  const last = useRef<{ team: Team; first: boolean; plan: Map<string, Move> }>(
+      undefined,
+    ),
+    moves = useRef(new Map<string, Move>());
+  // Compare plans only when the inputs change, so passing time is not a change.
+  useMemo(() => {
+    const plan = new Map<string, Move>(
+      open.map((item) => {
+        const a = assignments.get(item.id);
+        return [
+          item.id,
+          a ? { slot: a.slot.id, user: a.slot.user, finish: a.finish } : {},
+        ];
+      }),
+    );
+    const before = last.current;
+    if (before && (before.team !== t || before.first !== first))
+      moves.current = new Map(
+        [...plan].flatMap(([id, a]) => {
+          const old = before.plan.get(id);
+          return old && (old.slot !== a.slot || old.finish !== a.finish)
+            ? [[id, old] as const]
+            : [];
+        }),
+      );
+    last.current = { team: t, first, plan };
+  }, [model]);
   const owner = t.owner === uid;
   const title = (id?: string) => t.members[id || ""] || "Former member";
+  const moved = (id: string) => {
+    const old = moves.current.get(id);
+    return (
+      old && (
+        <Badge variant="pending" look="outline" className="moved">
+          Changed · was{" "}
+          {old.user
+            ? title(old.user).split(" ")[0] + " at " + fmt(old.finish!)
+            : "unassigned"}
+        </Badge>
+      )
+    );
+  };
   const member = (id: string) => (
     <span className="user">
       <Face name={title(id)} />
       {title(id)}
     </span>
   );
+  const slotKey = (kind: string, id: string) => [uid, t.id, kind, id].join("/");
+  const saved = (kind: string, id: string) =>
+    demo ? undefined : drafts.get(slotKey(kind, id));
+  function keep(kind: string, id: string, draft: Draft) {
+    if (!demo) drafts.set(slotKey(kind, id), { ...saved(kind, id), ...draft });
+  }
   function launch(type: string, id = "") {
     warn("");
-    duration(
+    aim(
       type === "offer"
-        ? Math.max(0, (t.windows[id]?.start ?? now + 1) - now)
-        : Math.max(1, (t.questions[id]?.due ?? now + 10) - now),
+        ? (t.windows[id]?.start ?? now + 1)
+        : Math.max(
+            now + 1,
+            saved("ask", id)?.due ?? t.questions[id]?.due ?? now + 10,
+          ),
     );
     show({ type, id, expected: t.revision });
   }
   const close = () => {
-    if (!busy) show(null);
+    if (busy) return;
+    if (type === "ask") drafts.delete(slotKey("ask", selected));
+    show(null);
   };
   useEffect(() => {
     const id = setInterval(() => tick(Date.now()), 5000);
@@ -256,6 +307,14 @@ export function Workspace({
     w = t.windows[selected],
     match = q && assignments.get(q.id);
   const type = panel?.type;
+  // Hold the absolute minute a person picked. "Start now" may slide forward,
+  // but a deadline never moves on its own.
+  const when = type === "offer" ? Math.max(target, now) : target,
+    mins = when - now;
+  function pick(minutes: number) {
+    aim(now + minutes);
+    if (type === "ask") keep("ask", selected, { due: now + minutes });
+  }
   async function act(
     cmd: string,
     data: Record<string, unknown>,
@@ -265,8 +324,19 @@ export function Workspace({
     lock(true);
     warn("");
     try {
-      await change(cmd, { ...data, expected: panel?.expected ?? t.revision });
-      show(null);
+      const expected = panel?.expected ?? t.revision;
+      await change(cmd, { ...data, expected });
+      if (type) drafts.delete(slotKey(type, selected));
+      const next =
+        panel?.batch &&
+        batches
+          .find((b) => b.slot.id === data.window)
+          ?.items.find((item) => item.id !== data.id);
+      show(
+        next
+          ? { type: "review", id: next.id, expected: expected + 1, batch: true }
+          : null,
+      );
       notify(message);
       if (cmd === "ask") {
         choose("Open");
@@ -291,7 +361,7 @@ export function Workspace({
           ask: get("ask"),
           context: get("context"),
           skill: get("skill"),
-          due: now + mins,
+          due: when,
         },
         "Question saved · plan updated",
       );
@@ -301,13 +371,13 @@ export function Workspace({
         {
           id,
           user: demo ? get("who") : uid,
-          start: now + mins,
-          end: now + mins + Number(get("length")),
+          start: when,
+          end: when + Number(get("length")),
           skills: data.getAll("skills"),
         },
         "Availability updated",
       );
-    if (type === "review" && match && get("answer"))
+    if (type === "review" && match && canReview(q) && get("answer"))
       void act(
         "answer",
         { id, answer: get("answer"), window: match.slot.id },
@@ -316,14 +386,25 @@ export function Workspace({
   }
   async function begin(slot: Slot, items: Decision[]) {
     if (demo || slot.locked) {
-      launch("review", items[0].id);
+      warn("");
+      show({
+        type: "review",
+        id: items[0].id,
+        expected: t.revision,
+        batch: true,
+      });
       return;
     }
     lock(true);
     try {
       await change("reserve", { id: slot.id, items: items.map((q) => q.id) });
       warn("");
-      show({ type: "review", id: items[0].id, expected: t.revision + 1 });
+      show({
+        type: "review",
+        id: items[0].id,
+        expected: t.revision + 1,
+        batch: true,
+      });
     } catch (e) {
       notify((e as Error).message);
     } finally {
@@ -341,7 +422,7 @@ export function Workspace({
           const a = assignments.get(item.id),
             status = state(item);
           return (
-            <button
+            <Row
               key={item.id}
               className="line"
               onClick={() => launch("review", item.id)}
@@ -354,6 +435,7 @@ export function Workspace({
                   {fmt(item.due)}
                   {date(item.due) !== date(now) ? " · " + date(item.due) : ""}
                 </span>
+                {!item.outcome && moved(item.id)}
               </span>
               {a && (
                 <span className="assigned">
@@ -361,9 +443,9 @@ export function Workspace({
                   {title(a.slot.user).split(" ")[0]}
                 </span>
               )}
-              <span className={"status " + status}>{status}</span>
+              <Tag className={"status " + status}>{status}</Tag>
               <ChevronRight />
-            </button>
+            </Row>
           );
         })}
       </div>
@@ -374,38 +456,38 @@ export function Workspace({
       </div>
     );
   const ask = (
-    <button className="primary" onClick={() => launch("ask")}>
+    <Btn className="primary" onClick={() => launch("ask")}>
       <Plus />
       Ask a question
-    </button>
+    </Btn>
   );
   const offer = (
-    <button className="secondary" onClick={() => launch("offer")}>
+    <Btn className="secondary" onClick={() => launch("offer")}>
       <CalendarPlus />
       Offer time
-    </button>
+    </Btn>
   );
   const strategy = demo && (
     <div className="segment">
       {["Optimized", "First available"].map((label, i) => (
-        <button
+        <Toggle
           key={label}
-          aria-pressed={first === !!i}
+          pressed={first === !!i}
           onClick={() => compare(!!i)}
         >
           {label}
-        </button>
+        </Toggle>
       ))}
     </div>
   );
   const availability = (
-    <section className="block">
+    <Box className="block">
       <div className="sectionHead">
         <h2>Availability</h2>
         {offer}
       </div>
       {windows.map((o) => (
-        <button
+        <Row
           className="avail"
           key={o.id}
           disabled={!demo && (o.user !== uid || !!o.locked)}
@@ -421,14 +503,14 @@ export function Workspace({
           ) : (
             (demo || o.user === uid) && <ChevronRight />
           )}
-        </button>
+        </Row>
       ))}
       {!windows.length && (
         <div className="empty">
           Offer a few minutes and choose the skills you can review.
         </div>
       )}
-    </section>
+    </Box>
   );
   const summary = (
     <section className="summary" aria-live="polite">
@@ -464,13 +546,13 @@ export function Workspace({
     </div>
   );
   const timeline = (
-    <section className="block">
+    <Box className="block">
       <div className="sectionHead">
         <h2>Review schedule</h2>
         {strategy}
       </div>
       {missed.map((item) => (
-        <button
+        <Row
           className="problem"
           key={item.id}
           onClick={() => launch("review", item.id)}
@@ -479,9 +561,10 @@ export function Workspace({
           <span>
             {item.ask}
             <small>{model.why(item)}</small>
+            {moved(item.id)}
           </span>
           <ChevronRight />
-        </button>
+        </Row>
       ))}
       {batches.map(({ slot, items }) => (
         <div className="batch" key={slot.id}>
@@ -492,15 +575,21 @@ export function Workspace({
             </span>
           </div>
           {items.map((item) => (
-            <button
+            <Row
               className="appointment"
               key={item.id}
               onClick={() => launch("review", item.id)}
             >
               <span>{fmt(assignments.get(item.id)!.finish)}</span>
-              <strong>{item.ask}</strong>
+              <strong>
+                {item.ask}
+                <small>
+                  Matches {item.skill.toLowerCase()} · due {fmt(item.due)}
+                </small>
+                {moved(item.id)}
+              </strong>
               <ChevronRight />
-            </button>
+            </Row>
           ))}
           {!items.length && <small>Available · no questions assigned</small>}
         </div>
@@ -511,7 +600,7 @@ export function Workspace({
         </div>
       )}
       {explanation}
-    </section>
+    </Box>
   );
   const name = title(uid);
   const statsDue = all.filter((x) => x.due <= now && x.outcome !== "cancel");
@@ -568,7 +657,7 @@ export function Workspace({
   return (
     <div className={"shell " + (menu ? "expanded" : "")}>
       {menu && (
-        <button
+        <Row
           className="scrim"
           onClick={() => expand(false)}
           aria-label="Close navigation"
@@ -583,26 +672,27 @@ export function Workspace({
         </a>
         <label>Workspace</label>
         {nav.map(([key, label, Icon]) => (
-          <a
+          <NavLink
             key={key}
             href={base + key}
             onClick={() => expand(false)}
+            active={view === key}
             aria-current={view === key ? "page" : undefined}
-          >
-            <Icon />
-            {label}
-            {key === "reviews" && assigned.length > 0 && (
-              <small>{assigned.length}</small>
-            )}
-          </a>
+            label={label}
+            leftSection={<Icon />}
+            rightSection={
+              key === "reviews" &&
+              assigned.length > 0 && <small>{assigned.length}</small>
+            }
+          />
         ))}
         <div className="spacer" />
         {demo ? (
           <>
-            <button onClick={() => launch("snapshot")}>
+            <Row onClick={() => launch("snapshot")}>
               <Cloud />
               Private saves
-            </button>
+            </Row>
             <a className="launch" href="#/app/signup">
               <ArrowUpRight />
               Create workspace
@@ -614,10 +704,10 @@ export function Workspace({
               <ArrowUpRight />
               Explore demo
             </a>
-            <button onClick={signout}>
+            <Row onClick={signout}>
               <LogOut />
               Sign out
-            </button>
+            </Row>
           </>
         )}
         <div className="profile">
@@ -632,13 +722,13 @@ export function Workspace({
       </aside>
       <div className="desk">
         <header>
-          <button
+          <Btn
             className="icon hamburger"
             aria-label="Navigation"
             onClick={() => expand(true)}
           >
             <Menu />
-          </button>
+          </Btn>
           <span className="crumb">
             {t.name}
             <ChevronRight />
@@ -652,7 +742,9 @@ export function Workspace({
           <time>{fmt(now)}</time>
         </header>
         <main>
-          {connection && <p role="alert">{connection} · Reconnecting…</p>}
+          {connection && (
+            <Alert color="red">{connection} · Reconnecting…</Alert>
+          )}
           {demo && (
             <div className="walk">
               <div>
@@ -661,9 +753,9 @@ export function Workspace({
               </div>
               {["Original plan", "Earlier deadline", "Add Aya’s minute"].map(
                 (label, i) => (
-                  <button
+                  <Toggle
                     key={label}
-                    aria-pressed={demo.step === i}
+                    pressed={demo.step === i}
                     onClick={() => {
                       demo.reset(i);
                       compare(false);
@@ -673,19 +765,19 @@ export function Workspace({
                   >
                     <span>{i + 1}</span>
                     {label}
-                  </button>
+                  </Toggle>
                 ),
               )}
-              <button
-                title="Undo"
+              <Btn
+                className="icon tool"
                 aria-label="Undo"
                 disabled={!demo.undo}
                 onClick={demo.undo}
               >
                 <Undo2 />
-              </button>
-              <button
-                title="Reset"
+              </Btn>
+              <Btn
+                className="icon tool"
                 aria-label="Reset"
                 onClick={() => {
                   demo.reset(0);
@@ -694,7 +786,7 @@ export function Workspace({
                 }}
               >
                 <RefreshCw />
-              </button>
+              </Btn>
             </div>
           )}
           {dueNow && !demo && view !== "reviews" && (
@@ -728,16 +820,16 @@ export function Workspace({
             {view === "team" ? (
               !demo &&
               owner && (
-                <button className="primary" onClick={() => launch("invite")}>
+                <Btn className="primary" onClick={() => launch("invite")}>
                   <UserPlus />
                   Invite member
-                </button>
+                </Btn>
               )
             ) : view === "insights" ? (
-              <button className="secondary" onClick={archive}>
+              <Btn className="secondary" onClick={archive}>
                 <Download />
                 Export totals
-              </button>
+              </Btn>
             ) : view === "reviews" ? (
               offer
             ) : (
@@ -757,12 +849,12 @@ export function Workspace({
                   </div>
                   <div className="flex">
                     {owner && (
-                      <button
+                      <Btn
                         className="secondary"
                         onClick={() => launch("invite")}
                       >
                         <UserPlus /> Invite member
-                      </button>
+                      </Btn>
                     )}
                   </div>
                 </div>
@@ -770,7 +862,7 @@ export function Workspace({
               {summary}
               <div className="columns">
                 <div>
-                  <section className="block">
+                  <Box className="block">
                     <div className="sectionHead">
                       <h2>Open decisions</h2>
                       <a href={base + "inbox"}>
@@ -778,7 +870,7 @@ export function Workspace({
                       </a>
                     </div>
                     {rows(open, "Start by asking for one short decision.")}
-                  </section>
+                  </Box>
                   {availability}
                 </div>
                 <div>{timeline}</div>
@@ -786,22 +878,24 @@ export function Workspace({
             </>
           )}
           {view === "inbox" && (
-            <section className="block">
+            <Box className="block">
               <div className="tools">
                 <div className="filters">
                   {["Open", "Mine", "Unassigned", "Closed", "All"].map((x) => (
-                    <button
+                    <Toggle
                       key={x}
-                      aria-pressed={filter === x}
+                      pressed={filter === x}
                       onClick={() => choose(x)}
                     >
                       {x}
-                    </button>
+                    </Toggle>
                   ))}
                 </div>
                 <label className="search">
                   <Search />
-                  <input
+                  <TextInput
+                    aria-label="Search decisions"
+                    variant="unstyled"
                     placeholder="Search decisions"
                     value={query}
                     onChange={(e) => search(e.target.value)}
@@ -809,12 +903,12 @@ export function Workspace({
                 </label>
               </div>
               {rows(scoped, "No decisions match this view.")}
-            </section>
+            </Box>
           )}
           {view === "schedule" && (
             <>
               {summary}
-              <section className="block">
+              <Box className="block">
                 <div className="sectionHead">
                   <h2>Minute by minute</h2>
                   {strategy}
@@ -872,7 +966,7 @@ export function Workspace({
                                               time + 1,
                                           );
                                         return (
-                                          <button
+                                          <Row
                                             style={{
                                               gridColumn: time - left + 1,
                                             }}
@@ -893,7 +987,7 @@ export function Workspace({
                                           >
                                             {question?.skill ||
                                               (slot.locked ? "Held" : "Free")}
-                                          </button>
+                                          </Row>
                                         );
                                       },
                                     )}
@@ -911,7 +1005,7 @@ export function Workspace({
                   Each block is one minute. Scroll across to see later times.
                   Select an assignment to review the question.
                 </p>
-              </section>
+              </Box>
               <div className="columns">
                 <div>{availability}</div>
                 <div>{timeline}</div>
@@ -927,7 +1021,7 @@ export function Workspace({
                     : "Review next reserves this batch until the window ends. You can answer early."}
                 </p>
                 {demo && (
-                  <select
+                  <NativeSelect
                     aria-label="Reviewer"
                     value={agent}
                     onChange={(e) => selectAgent(e.target.value)}
@@ -938,7 +1032,7 @@ export function Workspace({
                         {title(id)}
                       </option>
                     ))}
-                  </select>
+                  </NativeSelect>
                 )}
               </div>
               {!reviews.length && (
@@ -948,24 +1042,24 @@ export function Workspace({
                 </div>
               )}
               {reviews.map(({ slot, items }) => (
-                <section className="block" key={slot.id}>
+                <Box className="block" key={slot.id}>
                   <div className="sectionHead">
                     {member(slot.user)}
                     <strong>
                       {fmt(slot.start)} – {fmt(slot.end)}
                     </strong>
-                    <button
+                    <Btn
                       className="secondary"
                       disabled={busy}
                       onClick={() => begin(slot, items)}
                     >
                       Review next <ArrowRight />
-                    </button>
+                    </Btn>
                   </div>
                   {rows(items)}
-                </section>
+                </Box>
               ))}
-              <section className="block">
+              <Box className="block">
                 <div className="sectionHead">
                   <h2>Review history</h2>
                 </div>
@@ -975,12 +1069,12 @@ export function Workspace({
                   ),
                   "Completed reviews will appear here.",
                 )}
-              </section>
+              </Box>
             </>
           )}
           {view === "team" && (
             <>
-              <section className="block">
+              <Box className="block">
                 <div className="sectionHead">
                   <h2>
                     {t.name} · {Object.keys(t.members).length}
@@ -1010,17 +1104,17 @@ export function Workspace({
                       ))}
                     </div>
                     {owner && id !== uid && !demo && (
-                      <button
+                      <Btn
                         className="icon"
                         aria-label={"Remove " + title(id)}
                         onClick={() => launch("remove", id)}
                       >
                         <Trash2 />
-                      </button>
+                      </Btn>
                     )}
                   </div>
                 ))}
-              </section>
+              </Box>
               {availability}
             </>
           )}
@@ -1035,268 +1129,335 @@ export function Workspace({
               </p>
               {summary}
               <div className="columns">
-                <section className="block insight">
+                <Box className="block insight">
                   <h2>Answers by deadline</h2>
-                  <strong>
-                    {statsDue.length
-                      ? Math.round((100 * ontime.length) / statsDue.length) +
-                        "%"
-                      : "—"}
-                  </strong>
-                  <progress value={ontime.length} max={statsDue.length || 1} />
+                  <ProgressCircle
+                    aria-label="Answers by deadline"
+                    className="dial"
+                    radius={62}
+                    strokeWidth={11}
+                    value={ontime.length}
+                    max={statsDue.length || 1}
+                  >
+                    <strong>
+                      {statsDue.length
+                        ? Math.round((100 * ontime.length) / statsDue.length) +
+                          "%"
+                        : "—"}
+                    </strong>
+                  </ProgressCircle>
                   <p>
                     {ontime.length} on time out of {statsDue.length} due.
                     Cancelled requests excluded.
                   </p>
-                </section>
-                <section className="block insight">
+                </Box>
+                <Box className="block insight">
                   <h2>Decision outcomes</h2>
-                  {[
-                    ["Answered", done.length],
-                    [
-                      "Needs discussion",
-                      all.filter((q) => q.outcome === "discuss").length,
-                    ],
-                    ["Overdue", open.filter((q) => q.due <= now).length],
-                    [
-                      "Cancelled",
-                      all.filter((q) => q.outcome === "cancel").length,
-                    ],
-                  ].map(([label, val]) => (
-                    <div className="between" key={label}>
-                      {label}
-                      <b>{val}</b>
-                    </div>
-                  ))}
-                </section>
+                  <BarList
+                    sortOrder="none"
+                    data={[
+                      { name: "Answered", value: done.length },
+                      {
+                        name: "Needs discussion",
+                        value: all.filter((q) => q.outcome === "discuss")
+                          .length,
+                      },
+                      {
+                        name: "Overdue",
+                        value: open.filter((q) => q.due <= now).length,
+                      },
+                      {
+                        name: "Cancelled",
+                        value: all.filter((q) => q.outcome === "cancel").length,
+                      },
+                    ]}
+                  />
+                </Box>
               </div>
-              <section className="block">
+              <Box className="block">
                 <div className="sectionHead">
                   <h2>History</h2>
                 </div>
-                {rows(resolved, "No decisions have closed yet.")}
-              </section>
+                {resolved.length ? (
+                  <Timeline
+                    className="history"
+                    items={[...resolved]
+                      .sort((a, b) => (b.at || 0) - (a.at || 0))
+                      .map((x) => ({
+                        title: x.ask,
+                        description: [state(x) + " by " + title(x.by), x.answer]
+                          .filter(Boolean)
+                          .join(" · "),
+                        time: x.at
+                          ? date(x.at / 60) + ", " + fmt(x.at / 60)
+                          : undefined,
+                        variant:
+                          x.outcome === "answer"
+                            ? "success"
+                            : x.outcome === "discuss"
+                              ? "pending"
+                              : "secondary",
+                      }))}
+                  />
+                ) : (
+                  rows([], "No decisions have closed yet.")
+                )}
+              </Box>
             </>
           )}
         </main>
       </div>
       {notice && (
-        <div className="toast" role="status">
-          <Check />
-          {notice}
-        </div>
-      )}
-      {panel && (
-        <Sheet
-          title={
-            type === "ask"
-              ? q
-                ? "Edit question"
-                : "Ask a question"
-              : type === "offer"
-                ? w
-                  ? "Edit availability"
-                  : "Offer time"
-                : type === "snapshot"
-                  ? "Private saves"
-                  : type === "invite"
-                    ? "Invite a member"
-                    : type === "remove"
-                      ? "Remove member?"
-                      : "Decision details"
-          }
-          close={close}
+        <Notification
+          className="notice"
+          role="status"
+          icon={<Check />}
+          color="cobalt"
+          withCloseButton={false}
         >
-          {type === "snapshot" && demo && (
-            <Suspense fallback="Opening…">
-              <Account
-                board={{
-                  questions: all
-                    .filter((x) => !x.outcome)
-                    .map((x) => ({ ...x, due: x.due - now })),
-                  windows: windows.map((o) => ({
-                    ...o,
-                    start: o.start - now,
-                    end: o.end - now,
-                    reviewer: title(o.user),
-                  })),
-                  done: resolved.map((q) => ({
-                    ask: q.ask,
-                    answer: q.answer || q.outcome || "",
-                    by: title(q.by),
-                  })),
-                }}
-                load={(b: Board) => {
-                  const out = initial();
-                  out.questions = {};
-                  out.windows = {};
-                  b.questions.forEach((x, i) => {
-                    out.questions[x.id] = {
-                      ...x,
-                      due: start + x.due,
-                      created: start * 60 + i,
-                      author: "me",
-                    };
-                  });
-                  b.windows.forEach((o, i) => {
-                    const user =
-                      Object.keys(out.members).find(
-                        (id) => title(id) === o.reviewer,
-                      ) || "guest" + i;
-                    out.members[user] = o.reviewer;
-                    out.windows["slot" + i] = {
+          {notice}
+        </Notification>
+      )}
+      <Sheet
+        opened={!!panel}
+        title={
+          type === "ask"
+            ? q
+              ? "Edit question"
+              : "Ask a question"
+            : type === "offer"
+              ? w
+                ? "Edit availability"
+                : "Offer time"
+              : type === "snapshot"
+                ? "Private saves"
+                : type === "invite"
+                  ? "Invite a member"
+                  : type === "remove"
+                    ? "Remove member?"
+                    : "Decision details"
+        }
+        close={close}
+      >
+        {panel && (
+          <>
+            {type === "snapshot" && demo && (
+              <Suspense fallback="Opening…">
+                <Account
+                  board={{
+                    questions: all
+                      .filter((x) => !x.outcome)
+                      .map((x) => ({ ...x, due: x.due - now })),
+                    windows: windows.map((o) => ({
                       ...o,
-                      user,
-                      id: "slot" + i,
-                      start: start + o.start,
-                      end: start + o.end,
-                    };
-                  });
-                  b.done.forEach((x, i) => {
-                    out.questions["closed" + i] = {
-                      id: "closed" + i,
-                      ask: x.ask,
-                      skill: "Archive",
-                      due: start + 1,
-                      created: start * 60,
-                      author: "me",
-                      outcome: "answer",
-                      answer: x.answer,
-                      by:
-                        Object.keys(out.members).find(
-                          (id) => out.members[id] === x.by,
-                        ) || "me",
-                    };
-                  });
-                  demo.load(out);
-                  close();
-                }}
-              />
-            </Suspense>
-          )}
-          {type === "remove" && (
-            <>
-              <p>
-                {title(selected)} will lose access and their windows will be
-                removed. Past decisions stay in the workspace.
-              </p>
-              <button
-                className="danger"
-                disabled={busy}
-                onClick={() =>
-                  act("remove", { id: selected }, "Member removed")
-                }
-              >
-                Remove member
-              </button>
-            </>
-          )}
-          {type === "invite" && (
-            <>
-              <p>
-                Anyone signed in with this link can join once within 24 hours.
-                Share it privately. Members can see every decision.
-              </p>
-              {link && new Date(t.expires!).getTime() > Date.now() ? (
-                <>
-                  <input
-                    aria-label="Invitation link"
-                    readOnly
-                    value={link}
-                    onFocus={(e) => e.target.select()}
-                  />
-                  <div className="flex">
-                    <button
-                      className="primary"
-                      onClick={async () => {
-                        try {
-                          await navigator.clipboard.writeText(link);
-                          notify("Copied");
-                          show(null);
-                        } catch {
-                          warn("Select the link and copy it manually.");
-                        }
-                      }}
-                    >
-                      <Copy />
-                      Copy invitation
-                    </button>
-                    <button
-                      className="text"
-                      disabled={busy}
-                      onClick={() => act("revoke", {}, "Revoked")}
-                    >
-                      Revoke
-                    </button>
-                  </div>
-                </>
-              ) : (
-                <button
-                  className="primary"
-                  disabled={busy}
-                  onClick={async () => {
-                    lock(true);
-                    try {
-                      await change("invite", {});
-                      show({ ...panel, expected: t.revision + 1 });
-                    } catch (e) {
-                      warn((e as Error).message);
-                    } finally {
-                      lock(false);
-                    }
+                      start: o.start - now,
+                      end: o.end - now,
+                      reviewer: title(o.user),
+                    })),
+                    done: resolved.map((q) => ({
+                      ask: q.ask,
+                      answer: q.answer || q.outcome || "",
+                      by: title(q.by),
+                    })),
                   }}
+                  load={(b: Board) => {
+                    const out = initial();
+                    out.questions = {};
+                    out.windows = {};
+                    b.questions.forEach((x, i) => {
+                      out.questions[x.id] = {
+                        ...x,
+                        due: start + x.due,
+                        created: start * 60 + i,
+                        author: "me",
+                      };
+                    });
+                    b.windows.forEach((o, i) => {
+                      const user =
+                        Object.keys(out.members).find(
+                          (id) => title(id) === o.reviewer,
+                        ) || "guest" + i;
+                      out.members[user] = o.reviewer;
+                      out.windows["slot" + i] = {
+                        ...o,
+                        user,
+                        id: "slot" + i,
+                        start: start + o.start,
+                        end: start + o.end,
+                      };
+                    });
+                    b.done.forEach((x, i) => {
+                      out.questions["closed" + i] = {
+                        id: "closed" + i,
+                        ask: x.ask,
+                        skill: "Archive",
+                        due: start + 1,
+                        created: start * 60,
+                        author: "me",
+                        outcome: "answer",
+                        answer: x.answer,
+                        by:
+                          Object.keys(out.members).find(
+                            (id) => out.members[id] === x.by,
+                          ) || "me",
+                      };
+                    });
+                    demo.load(out);
+                    close();
+                  }}
+                />
+              </Suspense>
+            )}
+            {type === "remove" && (
+              <>
+                <p>
+                  {title(selected)} will lose access and their windows will be
+                  removed. Past decisions stay in the workspace.
+                </p>
+                <Btn
+                  className="danger"
+                  disabled={busy}
+                  onClick={() =>
+                    act("remove", { id: selected }, "Member removed")
+                  }
                 >
-                  Create invitation link
-                </button>
-              )}
-            </>
-          )}
-          {type === "review" && q && (
-            <>
-              <h3 className="prompt">{q.ask}</h3>
-              <p>{q.context}</p>
-              <div className="flex">
-                <Chip name={q.skill} />
-                <span>
-                  {title(q.author)} · Due {date(q.due)}, {fmt(q.due)}
-                </span>
-              </div>
-              {q.outcome ? (
-                <div className="callout">
-                  <b>
-                    {state(q)} · {title(q.by)} · {fmt((q.at || 0) / 60)}
-                  </b>
-                  <p>{q.answer}</p>
+                  Remove member
+                </Btn>
+              </>
+            )}
+            {type === "invite" && (
+              <>
+                <p>
+                  Anyone signed in with this link can join once within 24 hours.
+                  Share it privately. Members can see every decision.
+                </p>
+                {link && new Date(t.expires!).getTime() > Date.now() ? (
+                  <>
+                    <TextInput
+                      aria-label="Invitation link"
+                      readOnly
+                      value={link}
+                      onFocus={(e) => e.target.select()}
+                    />
+                    <div className="flex">
+                      <Btn
+                        className="primary"
+                        onClick={async () => {
+                          try {
+                            await navigator.clipboard.writeText(link);
+                            notify("Copied");
+                            show(null);
+                          } catch {
+                            warn("Select the link and copy it manually.");
+                          }
+                        }}
+                      >
+                        <Copy />
+                        Copy invitation
+                      </Btn>
+                      <Btn
+                        className="text"
+                        disabled={busy}
+                        onClick={() => act("revoke", {}, "Revoked")}
+                      >
+                        Revoke
+                      </Btn>
+                    </div>
+                  </>
+                ) : (
+                  <Btn
+                    className="primary"
+                    disabled={busy}
+                    onClick={async () => {
+                      lock(true);
+                      try {
+                        await change("invite", {});
+                        show({ ...panel, expected: t.revision + 1 });
+                      } catch (e) {
+                        warn((e as Error).message);
+                      } finally {
+                        lock(false);
+                      }
+                    }}
+                  >
+                    Create invitation link
+                  </Btn>
+                )}
+              </>
+            )}
+            {type === "review" && q && (
+              <>
+                <h3 className="prompt">{q.ask}</h3>
+                <p>{q.context}</p>
+                <div className="flex">
+                  <Chip name={q.skill} />
+                  <span>
+                    {title(q.author)} · Due {date(q.due)}, {fmt(q.due)}
+                  </span>
                 </div>
-              ) : (
-                <>
+                {q.outcome ? (
                   <div className="callout">
-                    {match ? (
-                      <>
-                        <b>
-                          {title(match.slot.user)} · expected by{" "}
-                          {fmt(match.finish)}
-                        </b>
-                        <p>
-                          Matches {q.skill.toLowerCase()} and fits the offered
-                          window.
-                        </p>
-                      </>
-                    ) : (
-                      <>
-                        <b>{model.why(q)}</b>
-                        <p>
-                          Offer another window or ask the requester to adjust
-                          the deadline.
-                        </p>
-                      </>
+                    <b>
+                      {state(q)} · {title(q.by)} · {fmt((q.at || 0) / 60)}
+                    </b>
+                    <p>{q.answer}</p>
+                    {saved("review", q.id)?.answer && (
+                      <p>Your unsent draft: {saved("review", q.id)!.answer}</p>
                     )}
                   </div>
-                  {match && canReview(q) && (
-                    <form onSubmit={submit}>
-                      <label>
-                        Answer as {title(match.slot.user)}
-                        <textarea
+                ) : (
+                  <>
+                    <div className="callout">
+                      {match ? (
+                        <>
+                          <b>
+                            {title(match.slot.user)} · expected by{" "}
+                            {fmt(match.finish)}
+                          </b>
+                          {moved(q.id)}
+                          <p>
+                            Matches {q.skill.toLowerCase()} and fits the offered
+                            window.
+                          </p>
+                        </>
+                      ) : (
+                        <>
+                          <b>{model.why(q)}</b>
+                          {moved(q.id)}
+                          <p>
+                            Offer another window or ask the requester to adjust
+                            the deadline.
+                          </p>
+                          {!!q.declined?.length && (
+                            <p>
+                              Declined by {q.declined.map(title).join(", ")}.
+                            </p>
+                          )}
+                        </>
+                      )}
+                    </div>
+                    {(canReview(q) || saved("review", q.id)?.answer) && (
+                      <form onSubmit={submit}>
+                        {!canReview(q) && (
+                          <Alert color="orange">
+                            This question is no longer assigned to you. Your
+                            unsent answer is kept here.
+                          </Alert>
+                        )}
+                        <Textarea
+                          label={
+                            <>
+                              Answer as{" "}
+                              {title(canReview(q) ? match!.slot.user : uid)}
+                            </>
+                          }
+                          withAsterisk={false}
+                          data-autofocus
+                          key={q.id}
+                          defaultValue={saved("review", q.id)?.answer}
+                          onChange={(e) =>
+                            keep("review", q.id, { answer: e.target.value })
+                          }
                           required
                           name="answer"
                           maxLength={400}
@@ -1306,166 +1467,203 @@ export function Workspace({
                               e.currentTarget.form?.requestSubmit();
                           }}
                         />
-                      </label>
-                      <div className="flex">
-                        <button disabled={busy} className="primary">
-                          <Send />
-                          Answer
-                        </button>
-                        {["discuss", "decline"].map((c) => (
-                          <button
-                            type="button"
+
+                        <div className="flex">
+                          <Btn
+                            disabled={busy || !canReview(q)}
+                            className="primary"
+                          >
+                            <Send />
+                            Answer
+                          </Btn>
+                          {["discuss", "decline"].map((c) => (
+                            <Btn
+                              type="button"
+                              disabled={busy || !canReview(q)}
+                              className="text"
+                              key={c}
+                              onClick={() =>
+                                act(
+                                  c,
+                                  { id: q.id, window: match!.slot.id },
+                                  c === "decline"
+                                    ? "Declined and replanned"
+                                    : "Sent to discussion",
+                                )
+                              }
+                            >
+                              {c === "discuss" ? "Discuss" : "Decline"}
+                            </Btn>
+                          ))}
+                        </div>
+                      </form>
+                    )}
+                    <div className="flex extra">
+                      {!match?.slot.locked && (demo || q.author === uid) && (
+                        <Btn
+                          className="secondary"
+                          onClick={() => launch("ask", q.id)}
+                        >
+                          Edit question
+                        </Btn>
+                      )}
+                      {!match &&
+                        !!q.declined?.length &&
+                        (demo || q.author === uid) && (
+                          <Btn
                             disabled={busy}
-                            className="text"
-                            key={c}
+                            className="secondary"
                             onClick={() =>
                               act(
-                                c,
-                                { id: q.id, window: match.slot.id },
-                                c === "decline"
-                                  ? "Declined and replanned"
-                                  : "Sent to discussion",
+                                "retry",
+                                { id: q.id },
+                                "Asked again · replanned",
                               )
                             }
                           >
-                            {c === "discuss" ? "Discuss" : "Decline"}
-                          </button>
-                        ))}
-                      </div>
-                    </form>
-                  )}
-                  <div className="flex extra">
-                    {!match?.slot.locked && (demo || q.author === uid) && (
-                      <button
-                        className="secondary"
-                        onClick={() => launch("ask", q.id)}
-                      >
-                        Edit question
-                      </button>
-                    )}
-                    {!match && (
-                      <button
-                        className="secondary"
-                        onClick={() => launch("offer")}
-                      >
-                        Offer time
-                      </button>
-                    )}
-                    {!match?.slot.locked &&
-                      (demo || owner || q.author === uid) && (
-                        <button
-                          disabled={busy}
-                          className="text"
-                          onClick={() =>
-                            act("cancel", { id: q.id }, "Cancelled")
-                          }
+                            Ask declined reviewers again
+                          </Btn>
+                        )}
+                      {!match && (
+                        <Btn
+                          className="secondary"
+                          onClick={() => launch("offer")}
                         >
-                          Cancel request
-                        </button>
+                          Offer time
+                        </Btn>
                       )}
-                  </div>
-                </>
-              )}
-            </>
-          )}
-          {(type === "offer" || type === "ask") && (
-            <form key={type} onSubmit={submit}>
-              {type === "ask" ? (
-                <>
-                  <label>
-                    Question
-                    <input
-                      autoFocus
+                      {!match?.slot.locked &&
+                        (demo || owner || q.author === uid) && (
+                          <Btn
+                            disabled={busy}
+                            className="text"
+                            onClick={() =>
+                              act("cancel", { id: q.id }, "Cancelled")
+                            }
+                          >
+                            Cancel request
+                          </Btn>
+                        )}
+                    </div>
+                  </>
+                )}
+              </>
+            )}
+            {(type === "offer" || type === "ask") && (
+              <form
+                key={type}
+                onSubmit={submit}
+                onChange={(e) => {
+                  if (type !== "ask") return;
+                  const f = new FormData(e.currentTarget);
+                  keep("ask", selected, {
+                    ask: String(f.get("ask")),
+                    context: String(f.get("context")),
+                    skill: String(f.get("skill")),
+                  });
+                }}
+              >
+                {type === "ask" ? (
+                  <>
+                    <TextInput
+                      label="Question"
+                      withAsterisk={false}
+                      data-autofocus
                       name="ask"
                       required
                       maxLength={140}
-                      defaultValue={q?.ask}
+                      defaultValue={saved("ask", selected)?.ask ?? q?.ask}
                       placeholder="What needs a quick decision?"
                     />
-                  </label>
-                  <label>
-                    Context (optional)
-                    <textarea
+
+                    <Textarea
+                      label="Context (optional)"
                       name="context"
                       maxLength={400}
-                      defaultValue={q?.context}
+                      defaultValue={
+                        saved("ask", selected)?.context ?? q?.context
+                      }
                       placeholder="Add what the reviewer needs to know"
                     />
-                  </label>
-                  <label>
-                    Skill
-                    <select name="skill" defaultValue={q?.skill}>
+
+                    <NativeSelect
+                      label="Skill"
+                      name="skill"
+                      defaultValue={saved("ask", selected)?.skill ?? q?.skill}
+                    >
                       {skills.map((s) => (
                         <option key={s}>{s}</option>
                       ))}
-                    </select>
-                  </label>
-                </>
-              ) : (
-                <>
-                  {demo ? (
-                    <label>
-                      Reviewer
-                      <select name="who" defaultValue={w?.user || "me"}>
+                    </NativeSelect>
+                  </>
+                ) : (
+                  <>
+                    {demo ? (
+                      <NativeSelect
+                        label="Reviewer"
+                        name="who"
+                        defaultValue={w?.user || "me"}
+                      >
                         {Object.keys(t.members).map((id) => (
                           <option key={id} value={id}>
                             {title(id)}
                           </option>
                         ))}
-                      </select>
-                    </label>
-                  ) : (
-                    <p>Offer up to five minutes for quick answers as {name}.</p>
-                  )}
-                  <fieldset>
-                    <legend>Skills</legend>
-                    {skills.map((s) => (
-                      <label key={s}>
-                        <input
-                          type="checkbox"
+                      </NativeSelect>
+                    ) : (
+                      <p>
+                        Offer up to five minutes for quick answers as {name}.
+                      </p>
+                    )}
+                    <fieldset>
+                      <legend>Skills</legend>
+                      {skills.map((s) => (
+                        <Checkbox
+                          key={s}
                           name="skills"
                           value={s}
+                          label={s}
                           defaultChecked={w?.skills.includes(s)}
                         />
-                        {s}
-                      </label>
-                    ))}
-                  </fieldset>
-                </>
-              )}
-              <label>
-                <span className="between">
-                  {type === "ask" ? "Due in minutes" : "Start in minutes"}
-                  <b>
-                    {date(now + mins)} · {fmt(now + mins)}
-                  </b>
-                </span>
-                <input
+                      ))}
+                    </fieldset>
+                  </>
+                )}
+                <TextInput
+                  label={
+                    <span className="between when">
+                      {type === "ask" ? "Due in minutes" : "Start in minutes"}
+                      <b>
+                        {Number.isNaN(when)
+                          ? ""
+                          : date(when) + " · " + fmt(when)}
+                      </b>
+                    </span>
+                  }
+                  withAsterisk={false}
                   type="number"
                   required
                   name="minutes"
                   min={type === "ask" ? 1 : 0}
                   max={type === "ask" ? 1440 : 1439}
                   value={Number.isNaN(mins) ? "" : mins}
-                  onChange={(e) => duration(e.target.valueAsNumber)}
+                  onChange={(e) => pick(e.target.valueAsNumber)}
                 />
-              </label>
-              <div className="filters">
-                {[1, 3, 6, 15, 60].map((n) => (
-                  <button
-                    type="button"
-                    key={n}
-                    aria-pressed={mins === n}
-                    onClick={() => duration(n)}
-                  >
-                    +{n}m
-                  </button>
-                ))}
-              </div>
-              {type === "offer" && (
-                <label>
-                  Minutes offered
-                  <input
+                <div className="filters">
+                  {[1, 3, 6, 15, 60].map((n) => (
+                    <Toggle
+                      key={n}
+                      pressed={mins === n}
+                      onClick={() => pick(n)}
+                    >
+                      +{n}m
+                    </Toggle>
+                  ))}
+                </div>
+                {type === "offer" && (
+                  <TextInput
+                    label="Minutes offered"
+                    withAsterisk={false}
                     type="number"
                     min={1}
                     max={5}
@@ -1473,59 +1671,59 @@ export function Workspace({
                     required
                     defaultValue={w ? w.end - w.start : 2}
                   />
-                </label>
-              )}
-              <small>
-                {demo
-                  ? "Changes stay in this demo."
-                  : "Everyone in this workspace can see the details."}{" "}
-                One minute per decision.
-              </small>
-              <div className="between">
-                <button disabled={busy} className="primary">
-                  {busy
-                    ? "Saving…"
-                    : selected
-                      ? "Save changes"
-                      : type === "ask"
-                        ? "Submit question"
-                        : "Add window"}
-                  <ArrowRight />
-                </button>
-                {type === "offer" && selected && (
-                  <button
-                    className="text"
-                    type="button"
-                    disabled={busy}
-                    onClick={() =>
-                      act("withdraw", { id: selected }, "Window removed")
-                    }
-                  >
-                    Withdraw
-                  </button>
                 )}
-              </div>
-            </form>
-          )}
-          {err && (
-            <p role="alert">
-              {err}{" "}
-              {panel.expected !== t.revision && (
-                <button
-                  type="button"
-                  className="text"
-                  onClick={() => {
-                    show({ ...panel, expected: t.revision });
-                    warn("");
-                  }}
-                >
-                  Keep draft and use latest revision
-                </button>
-              )}
-            </p>
-          )}
-        </Sheet>
-      )}
+                <small>
+                  {demo
+                    ? "Changes stay in this demo."
+                    : "Everyone in this workspace can see the details."}{" "}
+                  One minute per decision.
+                </small>
+                <div className="between">
+                  <Btn disabled={busy} className="primary">
+                    {busy
+                      ? "Saving…"
+                      : selected
+                        ? "Save changes"
+                        : type === "ask"
+                          ? "Submit question"
+                          : "Add window"}
+                    <ArrowRight />
+                  </Btn>
+                  {type === "offer" && selected && (
+                    <Btn
+                      className="text"
+                      type="button"
+                      disabled={busy}
+                      onClick={() =>
+                        act("withdraw", { id: selected }, "Window removed")
+                      }
+                    >
+                      Withdraw
+                    </Btn>
+                  )}
+                </div>
+              </form>
+            )}
+            {err && (
+              <Alert color="red">
+                {err}{" "}
+                {panel.expected !== t.revision && (
+                  <Btn
+                    type="button"
+                    className="text"
+                    onClick={() => {
+                      show({ ...panel, expected: t.revision });
+                      warn("");
+                    }}
+                  >
+                    Keep draft and use latest revision
+                  </Btn>
+                )}
+              </Alert>
+            )}
+          </>
+        )}
+      </Sheet>
     </div>
   );
 }

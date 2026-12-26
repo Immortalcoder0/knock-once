@@ -14,6 +14,7 @@ import {
 import { Logo, Workspace } from "./Workspace";
 import { initial, simulate, type Team, schedule, start } from "./model";
 import "@fontsource-variable/manrope";
+import { Btn, Interface } from "./ui";
 import "./product.css";
 const Cloud = lazy(() => import("./Cloud"));
 function Home() {
@@ -28,7 +29,7 @@ function Home() {
           Interactive demo
         </a>
         <a href="#/app/login">Sign in</a>
-        <a className="primary" href="#/app/signup">
+        <a className="button button--primary primary" href="#/app/signup">
           Get started <ArrowUpRight />
         </a>
       </nav>
@@ -48,12 +49,15 @@ function Home() {
             teammates offer, so you get answers without breaking their focus.
           </p>
           <div className="flex">
-            <a className="primary" href="#/app/signup">
-              Create workspace <ArrowRight />
-            </a>
-            <a className="secondary" href="#/demo/overview">
+            <a
+              className="button button--primary primary"
+              href="#/demo/overview"
+            >
               <Play />
               Try the demo
+            </a>
+            <a className="button button--outline secondary" href="#/app/signup">
+              Create workspace <ArrowRight />
             </a>
           </div>
         </div>
@@ -95,10 +99,10 @@ function Home() {
               <b>{p.covered}/4</b>covered
             </div>
           </div>
-          <button className="togglePlan" onClick={() => select(!smart)}>
+          <Btn className="togglePlan" onClick={() => select(!smart)}>
             <span className={smart ? "on" : ""}>Optimized</span>
             <span className={!smart ? "on" : ""}>First available</span>
-          </button>
+          </Btn>
         </section>
       </main>
       <div className="process">
@@ -177,4 +181,8 @@ function App() {
     );
   return <Home />;
 }
-createRoot(document.getElementById("root")!).render(<App />);
+createRoot(document.getElementById("root")!).render(
+  <Interface>
+    <App />
+  </Interface>,
+);

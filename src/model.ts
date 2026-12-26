@@ -171,6 +171,7 @@ export function simulate(team: Team, cmd: string, p: any) {
   if (cmd === "offer") t.windows[p.id] = p;
   if (cmd === "withdraw") delete t.windows[p.id];
   if (cmd === "decline") q.declined = [...(q.declined || []), w.user];
+  if (cmd === "retry") q.declined = [];
   if (["answer", "cancel", "discuss"].includes(cmd))
     Object.assign(q, {
       outcome: cmd,

@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { createClient } from "@aws-amplifygen3/backend-client-js";
 import { Board, validate } from "./planner";
+import { Btn, PasswordInput, TextInput } from "./ui";
 const url = import.meta.env.BACKEND,
   key = import.meta.env.PUBLISHABLE;
 const api = url && key ? createClient(url, key) : null;
@@ -83,13 +84,14 @@ export default function Account({
       </p>
       {user ? (
         <fieldset disabled={busy} className="stack">
-          <button className="primary" onClick={() => run(() => store(false))}>
+          <Btn className="primary" onClick={() => run(() => store(false))}>
             Save current plan
-          </button>
-          <button onClick={() => run(() => store(true))}>
+          </Btn>
+          <Btn className="secondary" onClick={() => run(() => store(true))}>
             Load saved plan
-          </button>
-          <button
+          </Btn>
+          <Btn
+            className="secondary"
             onClick={() =>
               run(async () => {
                 const r = await api.auth.signOut();
@@ -100,7 +102,7 @@ export default function Account({
             }
           >
             Sign out and clear screen
-          </button>
+          </Btn>
         </fieldset>
       ) : (
         <form
@@ -125,21 +127,31 @@ export default function Account({
             });
           }}
         >
-          <label>
-            Email
-            <input type="email" name="email" required />
-          </label>
-          <label>
-            Password
-            <input type="password" name="password" required minLength={8} />
-          </label>
-          <div className="row">
-            <button type="button" onClick={() => toggle(!create)}>
+          <TextInput
+            label="Email"
+            withAsterisk={false}
+            type="email"
+            name="email"
+            required
+          />
+          <PasswordInput
+            label="Password"
+            withAsterisk={false}
+            name="password"
+            required
+            minLength={8}
+          />
+          <div className="flex">
+            <Btn
+              className="secondary"
+              type="button"
+              onClick={() => toggle(!create)}
+            >
               {create ? "Back to sign in" : "Create account"}
-            </button>
-            <button disabled={busy} className="primary">
+            </Btn>
+            <Btn disabled={busy} className="primary">
               {create ? "Sign up" : "Sign in"}
-            </button>
+            </Btn>
           </div>
         </form>
       )}

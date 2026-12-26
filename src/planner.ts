@@ -155,7 +155,7 @@ type Plan = {
   groups: number[][];
 };
 const eligible = (q: Question, w: Offer) =>
-  w.skills.includes(q.skill) && !q.declined?.includes(w.reviewer.toLowerCase());
+  w.skills.includes(q.skill) && !q.declined?.includes(w.reviewer);
 const better = (p: Plan, b?: Plan) =>
   !b ||
   p.covered > b.covered ||

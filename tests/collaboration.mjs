@@ -30,7 +30,7 @@ try {
   await a.link("Team");
   await a.click("Invite member");
   await a.click("Create invitation link");
-  const url = await a.get("dialog input").inputValue();
+  const url = await a.get("[role=dialog] input").inputValue();
   await a.click("Close");
   const b = await user("Sam", url);
   await b.click("Join workspace");

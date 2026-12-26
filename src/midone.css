@@ -1,0 +1,32 @@
+/* Midone UI tokens (MIT), trimmed to the components used here. Names that HeroUI
+   also defines with another meaning (muted, accent, foreground) carry a mid- prefix. */
+@theme {
+  --radius-item: 6px;
+  --radius-control: 9px;
+  --radius-box: 15px;
+  --shadow-control: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --shadow-box:
+    0 1px 2px 0 rgb(0 0 0 / 0.03), 0 4px 12px -2px rgb(0 0 0 / 0.05);
+  --shadow-raised:
+    inset 0 1px 0 rgb(255 255 255 / 0.18), inset 0 0 0 1px rgb(0 0 0 / 0.16),
+    0 1px 2px rgb(0 0 0 / 0.08);
+  --color-primary: #324add;
+  --color-primary-foreground: #fff;
+  --color-secondary: #636775;
+  --color-secondary-foreground: #fff;
+  --color-pending: #a2470f;
+  --color-pending-foreground: #fff;
+  --color-card: #fff;
+  --color-mid-foreground: #191b22;
+  --color-mid-muted: #e5ebff;
+  --color-mid-muted-foreground: #636775;
+  --color-mid-accent: #fdfdfb;
+  --color-mid-border: #e6e6e2;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-midone],
+  [data-midone] * {
+    transition-duration: 1ms !important;
+    animation-duration: 1ms !important;
+  }
+}
