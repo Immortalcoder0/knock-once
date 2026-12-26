@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.env*
+.secrets/
+amplify.local.json
+.amplify/
+*.log
+playwright-report/
+test-results/
+
+/amplify.local.json

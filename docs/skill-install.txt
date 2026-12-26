@@ -1,0 +1,11 @@
+aws agent-toolkit add-skill --skill-name aws-amplify --no-cli-pager
+2026-12-26T18:33:42.2003548+05:30
+aws-cli/2.44.8 Python/3.14.10 Windows/11 exe/AMD64
+  Installed aws-amplify (v3) to Universal (Codex, Devin, Gemini CLI, OpenCode, Windsurf) -> ~/.agents\skills.
+  Installed aws-amplify (v3) to Claude Code -> ~/.claude/skills.
+  Installed aws-amplify (v3) to Cline -> ~/.cline/skills.
+
+Codex loaded ~/.agents/skills/aws-amplify/SKILL.md
+2026-12-26T18:33:53.9365890+05:30
+14FF3D0279A0B3CD783EF6F13881CD97FBFE05A9FF7FE2BF0679A6974CFFF551
+SHA256 above. User profile path and console arrow normalized.
