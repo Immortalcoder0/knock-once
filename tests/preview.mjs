@@ -1,5 +1,6 @@
 import { chromium } from "@playwright/test";
 import assert from "node:assert/strict";
+const site = process.env.TEST_URL || "http://localhost:5173";
 const browser = await chromium.launch({
   executablePath: process.env.TEST_BROWSER,
   args: ["--disable-gpu"],
@@ -10,7 +11,7 @@ try {
     const errors = [];
     p.on("pageerror", (e) => errors.push(e.message));
     p.setDefaultTimeout(6000);
-    await p.goto("http://localhost:5173");
+    await p.goto(site);
     const click = (name) =>
       p.getByRole("button", { name, exact: true }).click();
     const check = async (n) =>

@@ -30,32 +30,36 @@ The Vite build reads AMPLIFY_BACKEND_URL and AMPLIFY_BACKEND_PUBLISHABLE_KEY. Fo
 1. [Create an account](http://localhost:5173/#/app/signup), name a workspace and open Team.
 2. Copy a single-use invitation. Open it in a separate browser profile on the same machine. Create a second account, join and offer a review window with a skill.
 3. In the first profile ask a question requiring that skill. Choose a deadline after the window. Inspect the assignment in Schedule.
-4. In the second profile open My reviews, start the batch and answer. Check the first profile for the answer in Decisions and the updated totals in Insights. Visible workspaces refresh every five seconds.
+4. In the second profile open My reviews, start the batch and answer. Check the first profile for the answer in Decisions and the updated totals in Insights. A workspace in use refreshes every five seconds and pauses when the tab is hidden or unused.
 
-Invitations expire after 24 hours. Localhost links work only on this machine. The demo uses sample data and a simulated clock. Live workspaces use server time. Sign-up and team handoffs also pass on the hosted Amplify preview. Recovery email delivery and hosting costs remain unverified.
+Invitations expire after 24 hours. Localhost links work only on this machine. The demo uses sample data and a simulated clock. Live workspaces use server time. Sign-up and team handoffs also pass on the hosted Amplify preview. Recovery emails pass locally; delivery from the hosted site has not been checked.
 
-## Design and limits
+## How it works
 
-React, TypeScript and Vite provide the UI, with HeroUI actions, Mantine dialogs and forms, Midone cards and Tremor charts wired together in `src/ui.tsx`. The browser planner considers up to eight pending questions and six windows of up to five minutes each over 24 hours. It maximizes timely answers, minimizes sessions and breaks ties in favor of earlier completion. Coverage is a prediction. Actual answers are recorded separately.
+[Architecture](docs/architecture.md) explains the code layout, the database rules and the decisions behind them. In short:
 
-Amplify Gen 3 provides authentication and PostgreSQL. Row-level security protects private plans and team data. Database functions check membership, roles and revisions and reserve active review batches. A conflicting edit leaves the user's draft available for retry.
+- The browser plans up to eight open questions across six windows of one to five minutes. It covers as many deadlines as possible, then uses the fewest check-ins, then finishes earliest.
+- Amplify Gen 3 provides accounts and PostgreSQL. Row-level security and database functions decide who can read or change a workspace.
+- Coverage is a prediction. Only recorded responses count as answers.
 
-## Verification
+## Tests
 
-Run these scripts against the disposable local stack only. They create test accounts and expect local email confirmation disabled, backend port 3001 and frontend port 5173. Use TEST_BROWSER to specify a Chromium executable or install Chromium with Playwright.
+| Command             | What it needs                                      | What it covers                                                              |
+| ------------------- | -------------------------------------------------- | --------------------------------------------------------------------------- |
+| `npm test`          | Nothing                                            | Planner, compared with brute force on 500 random boards, and refresh pace   |
+| `npm run test:demo` | `npm run build` and a Playwright browser           | The built demo at five widths, page errors and the content security policy  |
+| `npm run test:full` | `aws amplifygen3 local run` on ports 3001 and 5173 | Database rules, two-person handoff, drafts, late answers and account emails |
 
-```sh
-node tests/private.mjs
-node tests/teams.mjs
-npx playwright install chromium
-node tests/preview.mjs
-node tests/collaboration.mjs
-node tests/views.mjs
-node tests/resilience.mjs
-node tests/requirements.mjs
-```
+`test:full` creates accounts, so run it only against the disposable local stack. Set `TEST_BROWSER` to a Chromium executable, or run `npx playwright install chromium`. GitHub Actions runs the first two on every push.
 
-Inspect test-results for screenshots and the views log for overflow or page errors. See [requirement status](docs/requirements.md) and [verification notes](docs/team-build.md) for the scope of the tests.
+See [requirement status](docs/requirements.md) for evidence and known gaps, and [CONTRIBUTING.md](CONTRIBUTING.md) before changing code.
+
+## Known limits
+
+- Reminders work while Knock Once is open in a browser tab. There are no push, email or chat reminders.
+- An account can't be deleted from the app. An owner can delete a workspace, and a member can leave one.
+- Email confirmation is optional. Amplify's shared sender is limited to 100 emails a day.
+- `npm audit` reports a high-severity advisory in `better-auth`, through the Amplify client. It concerns phone number sign-up, which this app doesn't use. No fixed version was available on December 26, 2026.
 
 ## Credits
 

@@ -1,18 +1,14 @@
-import { useState, useEffect } from "react";
-import { createClient } from "@aws-amplifygen3/backend-client-js";
-import { Board, validate } from "./planner";
-import { Btn, PasswordInput, TextInput } from "./ui";
-const url = import.meta.env.BACKEND,
-  key = import.meta.env.PUBLISHABLE;
-const api = url && key ? createClient(url, key) : null;
+import { useEffect, useState } from "react";
+import { validate } from "../../planner";
+import { api, explain } from "../../team/backend";
+import { Btn, PasswordInput, TextInput } from "../../ui";
+import { useWorkspace } from "../context";
+import { fromBoard, toBoard } from "../snapshot";
+
+// The revision this tab last read or wrote, so a save never overwrites another.
 let seen: { id: string; revision: number } | undefined;
-export default function Account({
-  board,
-  load,
-}: {
-  board: Board;
-  load: (b: Board) => void;
-}) {
+export default function SnapshotPanel() {
+  const workspace = useWorkspace();
   const [user, identify] = useState(""),
     [msg, say] = useState(""),
     [busy, lock] = useState(true),
@@ -30,7 +26,7 @@ export default function Account({
   }
   async function session() {
     const result = await api!.auth.getSession();
-    if (result.error) throw Error(result.error.message);
+    if (result.error) throw Error(explain(result.error));
     identify(result.data.session?.user.id || "");
   }
   useEffect(() => {
@@ -48,18 +44,20 @@ export default function Account({
       .from("plans")
       .select("revision,board")
       .maybeSingle();
-    if (error) throw Error(error.message);
+    if (error) throw Error(explain(error));
     if (read) {
       if (!data) throw Error("No plan saved yet.");
       validate(data.board);
       seen = { id: user, revision: data.revision };
-      load(data.board);
+      workspace.demo?.load(fromBoard(data.board));
+      workspace.closePanel();
       return;
     }
     if (data && (seen?.id !== user || seen.revision !== data.revision))
       throw Error(
         "A saved plan already exists. Load it before making changes to avoid overwriting it.",
       );
+    const board = toBoard(workspace);
     const revision = (data?.revision || 0) + 1;
     const result = await (
       data
@@ -94,8 +92,8 @@ export default function Account({
             className="secondary"
             onClick={() =>
               run(async () => {
-                const r = await api.auth.signOut();
-                if (r.error) throw Error(r.error.message);
+                const r = await api!.auth.signOut();
+                if (r.error) throw Error(explain(r.error));
                 seen = undefined;
                 location.reload();
               })
@@ -113,14 +111,14 @@ export default function Account({
               password = String(d.get("password"));
             void run(async () => {
               const r = create
-                ? await api.auth.signUp.email({
+                ? await api!.auth.signUp.email({
                     email,
                     password,
                     name: "Planner",
                     callbackURL: location.origin,
                   })
-                : await api.auth.signIn.email({ email, password });
-              if (r.error) throw Error(r.error.message);
+                : await api!.auth.signIn.email({ email, password });
+              if (r.error) throw Error(explain(r.error));
               if (!r.data?.session)
                 say("Check your email to finish signing up.");
               await session();

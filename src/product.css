@@ -19,6 +19,7 @@
 @import "@mantine/core/styles/Combobox.layer.css";
 @import "@mantine/core/styles/Checkbox.layer.css";
 @import "@mantine/core/styles/PasswordInput.layer.css";
+@import "@mantine/core/styles/Switch.layer.css";
 @import "@mantine/core/styles/NavLink.layer.css";
 @import "@mantine/core/styles/Alert.layer.css";
 @import "@mantine/core/styles/Notification.layer.css";
@@ -1951,4 +1952,87 @@ fieldset .mantine-Checkbox-label {
   margin: 6px 0 0;
   color: var(--mantine-color-error);
   font-size: 12px;
+}
+
+.setting + .setting,
+.dangerZone {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid #e4e6ee;
+}
+.setting h3,
+.dangerZone h3 {
+  margin: 0 0 8px;
+  font-size: 15px;
+}
+.setting > p:empty {
+  display: none;
+}
+button.profile {
+  cursor: pointer;
+  text-align: left;
+}
+button.profile > svg {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.home footer {
+  display: flex;
+  gap: 24px;
+  max-width: 1380px;
+  margin: 0 auto;
+  padding: 28px 0;
+}
+.home footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+}
+.document {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 32px 24px 80px;
+  line-height: 1.65;
+}
+.document main {
+  margin-top: 40px;
+}
+.document h1 {
+  margin: 20px 0 12px;
+  font-size: 40px;
+  line-height: 1.15;
+}
+.document p + p,
+.document ul + p {
+  margin-top: 12px;
+}
+.document h2 {
+  margin: 32px 0 8px;
+  font-size: 20px;
+}
+.document ul {
+  padding-left: 22px;
+  list-style: disc;
+}
+.document a {
+  text-decoration: underline;
+}
+.document .brand {
+  text-decoration: none;
+}
+.setting .button,
+.dangerZone .button,
+.sheetBody form > .button {
+  margin-top: 14px;
+}
+.setting .mantine-Switch-root {
+  margin-bottom: 8px;
+}
+.sheet .mantine-Switch-input {
+  width: 0;
+  height: 0;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
 }

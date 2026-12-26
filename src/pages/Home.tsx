@@ -1,0 +1,114 @@
+import { useState } from "react";
+import { ArrowRight, ArrowUpRight, Check, Play, Sun, X } from "lucide-react";
+import { Logo } from "../components/Logo";
+import { initial, schedule, start } from "../model";
+import { Btn } from "../ui";
+
+const fmtSmall = (f: number) => "09:" + String(f - start).padStart(2, "0");
+
+export function Home() {
+  const [smart, select] = useState(true);
+  const sample = initial(),
+    p = schedule(sample, start, !smart);
+  return (
+    <div className="home">
+      <nav>
+        <Logo />
+        <a className="demoLink" href="#/demo/overview">
+          Interactive demo
+        </a>
+        <a href="#/app/login">Sign in</a>
+        <a className="button button--primary primary" href="#/app/signup">
+          Get started <ArrowUpRight />
+        </a>
+      </nav>
+      <main>
+        <div className="pitch">
+          <div className="over">
+            <span className="pulse" />
+            Team decision planner
+          </div>
+          <h1>
+            Fewer pings.
+            <br />
+            <em>More flow.</em>
+          </h1>
+          <p>
+            Ask once. Knock Once groups quick questions into the time your
+            teammates offer, so you get answers without breaking their focus.
+          </p>
+          <div className="flex">
+            <a
+              className="button button--primary primary"
+              href="#/demo/overview"
+            >
+              <Play />
+              Try the demo
+            </a>
+            <a className="button button--outline secondary" href="#/app/signup">
+              Create workspace <ArrowRight />
+            </a>
+          </div>
+        </div>
+        <section
+          className="poster"
+          aria-label="Interactive scheduling comparison"
+        >
+          <div className="posterHead">
+            <span>LAUNCH DAY &nbsp; / &nbsp; 09:00</span>
+            <Sun />
+          </div>
+          <div className="posterBody">
+            <div className="paper">
+              <div className="stamp">
+                <Logo /> <span>01 / 04</span>
+              </div>
+              <h2>Morning check-in</h2>
+              {p.all.map((q) => {
+                const a = p.assignments.get(q.id);
+                return (
+                  <div key={q.id} className={"paperline " + (!a ? "late" : "")}>
+                    <span>{a ? <Check /> : <X />}</span>
+                    {q.skill}
+                    <b>
+                      {a
+                        ? sample.members[a.slot.user].split(" ")[0]
+                        : "Unassigned"}
+                    </b>
+                    <small>{a ? fmtSmall(a.finish) : "—"}</small>
+                  </div>
+                );
+              })}
+            </div>
+            <div className="seal" aria-live="polite">
+              <b>{p.covered}/4</b>covered
+            </div>
+          </div>
+          <Btn className="togglePlan" onClick={() => select(!smart)}>
+            <span className={smart ? "on" : ""}>Optimized</span>
+            <span className={!smart ? "on" : ""}>First available</span>
+          </Btn>
+        </section>
+      </main>
+      <div className="process">
+        {[
+          ["Ask once", "Name the skill and when you need an answer."],
+          ["Find a window", "Match questions to available reviewers."],
+          ["Decide together", "Answer a batch in one focused check-in."],
+        ].map(([h, copy], i) => (
+          <section key={h}>
+            <span>0{i + 1}</span>
+            <div>
+              <h3>{h}</h3>
+              <p>{copy}</p>
+            </div>
+          </section>
+        ))}
+      </div>
+      <footer>
+        <a href="#/privacy">Privacy</a>
+        <a href="https://github.com/Immortalcoder0/knock-once">Source code</a>
+      </footer>
+    </div>
+  );
+}

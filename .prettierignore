@@ -1,0 +1,7 @@
+dist
+migrations
+package-lock.json
+test-results
+src/components/midone
+src/components/tremor
+amplify.local.json

@@ -2,7 +2,6 @@ import {
   plan,
   seed,
   reason,
-  validate,
   skills,
   type Question,
   type Offer,

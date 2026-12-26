@@ -2,19 +2,19 @@
   "name": "knock-once",
   "env": {
     "production": {},
-    "preview": {}
+    "preview": {},
   },
   "deploy": {
     "install": "npm install",
     "build": "npm run build",
-    "output_directory": "dist"
+    "output_directory": "dist",
   },
   "backend": {
     "auth": {
       "appName": "knock-once",
       "emailAndPassword": {
-        "enabled": true
-      }
-    }
-  }
+        "enabled": true,
+      },
+    },
+  },
 }

@@ -30,6 +30,10 @@ Tested on the local Docker stack and on the hosted Amplify preview, with the cha
 
 See [third-party notices](../THIRD_PARTY_NOTICES.md). Bundle size after compression rose from 85 to 176 kB of JavaScript and from 10 to 32 kB of CSS. The minute-by-minute schedule grid remains custom.
 
+## Added after the requirements
+
+`tests/account.mjs` passes locally: email confirmation, password change and reset, one reminder without question text, renaming, leaving, confirmed deletion and saved demo plans. `tests/membership.mjs` checks who the database lets rename, leave and delete.
+
 ## Not verified
 
-Production deployment, email delivery, screen readers, measured contrast, 200% zoom and phones. `npm audit` reports three high-severity advisories through `@aws-amplifygen3/backend-client-js`.
+Signed-in features in production, email delivery from the hosted site, real browser notifications (the test uses a stand-in), screen readers, measured contrast, 200% zoom and phones. `npm audit` reports three high-severity advisories through `@aws-amplifygen3/backend-client-js`.

@@ -11,6 +11,7 @@ export {
   NavLink,
   Notification,
   PasswordInput,
+  Switch,
   Textarea,
   TextInput,
   UnstyledButton as Row,

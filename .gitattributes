@@ -1,0 +1,3 @@
+* text=auto eol=lf
+# The database compares checksums of applied migrations, so keep their bytes.
+migrations/*.sql -text

@@ -15,7 +15,11 @@ Used `aws amplifygen3 local migration create --description "<description>" --no-
 Final local apply result
 
 ```json
-{"ok": true, "data": {"applied": 1, "skipped": 3, "total": 4, "not_in_folder": []}, "next_steps": ["aws amplifygen3 local status   # verify the local stack"]}
+{
+  "ok": true,
+  "data": { "applied": 1, "skipped": 3, "total": 4, "not_in_folder": [] },
+  "next_steps": ["aws amplifygen3 local status   # verify the local stack"]
+}
 ```
 
 ## Local verification
