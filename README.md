@@ -8,7 +8,7 @@ Built for Amplify Your Ideas · Commercial Potential · #commercial-potential
 
 ## Try the demo
 
-Open [the hosted demo](https://preview-dgui--knock-once.amplify.app/#/demo/overview); no account is needed. With the local server running, use [the local demo](http://localhost:5173/#/demo/overview). Compare First available with Optimized. Giving Jo the copy review frees Sam to handle another decision. Move a deadline earlier and look for the question that loses coverage. Add time, inspect Schedule and try answering a question. Undo and reset are available in the demo. A signed-in user can save a private snapshot.
+Open [the hosted demo](https://knock-once.amplify.app/#/demo/overview); no account is needed. With the local server running, use [the local demo](http://localhost:5173/#/demo/overview). Compare First available with Optimized. Giving Jo the copy review frees Sam to handle another decision. Move a deadline earlier and look for the question that loses coverage. Add time, inspect Schedule and try answering a question. Undo and reset are available in the demo. A signed-in user can save a private snapshot.
 
 ## Run the full app
 
