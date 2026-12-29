@@ -1,0 +1,33 @@
+name: Keep backend awake
+# Amplify's free plan pauses a backend after 7 days without use. One small
+# database request a day prevents that and shows whether the backend is up.
+on:
+  schedule:
+    - cron: "23 5 * * *"
+  workflow_dispatch:
+permissions: {}
+jobs:
+  request:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ask the database for something it refuses
+        env:
+          BACKEND_URL: ${{ vars.BACKEND_URL }}
+          PUBLISHABLE_KEY: ${{ vars.PUBLISHABLE_KEY }}
+        run: |
+          # Error 42501 is PostgreSQL's own answer to a visitor who isn't
+          # signed in, so it proves the request reached the database.
+          for attempt in 1 2 3 4; do
+            reply=$(curl -s -m 30 -X POST "$BACKEND_URL/rest/rpc/ko_time" \
+              -H "apikey: $PUBLISHABLE_KEY" \
+              -H "Content-Type: application/json" -d '{}' || true)
+            if [[ "$reply" == *'"42501"'* ]]; then
+              echo "The database answered."
+              exit 0
+            fi
+            echo "Attempt $attempt: ${reply:-no reply}"
+            sleep 15
+          done
+          echo "::error::The backend didn't answer. If it is paused, run: aws amplifygen3 backend resume"
+          exit 1

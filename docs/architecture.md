@@ -28,6 +28,8 @@ Inside `src/workspace/`, `useWorkspaceState.ts` holds the state and actions, `vi
 
 **Refreshing slows down and stops.** A workspace in use checks every 5 seconds, then every 30 seconds after 2 minutes without activity. It pauses when hidden or after 10 minutes, so an abandoned tab doesn't keep the backend awake. With reminders on it checks once a minute instead. See `src/team/refresh.ts`.
 
+**A daily request prevents the free plan's pause.** Amplify pauses a free backend after 7 days without use. `.github/workflows/keep-awake.yml` sends one database request a day, using the `BACKEND_URL` and `PUBLISHABLE_KEY` repository variables. Both values are already public in the built site.
+
 **Drafts stay in memory.** Unsent text is kept per account in the tab and never written to disk, so it survives an expired session without reaching the next person on a shared computer.
 
 ## Access rules
